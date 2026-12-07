@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Have an AI agent make the disc art for a game.
+
+    ./make-art.py "Crazy Taxi"
+    ./make-art.py "Crazy Taxi" "Crazy Taxi 2"           one after the other
+    ./make-art.py --effort medium "Crazy Taxi"          let it think harder
+    ./make-art.py --model sonnet "Crazy Taxi"           use a bigger model
+
+The agent finds a scan, cleans it up and makes the SVG, PNG and label PDF in the game's
+folder. You see each step as it happens. Press Ctrl+C to stop it.
+
+Its instructions are in .claude/agents/disc-artist.md. It runs without asking for approval,
+but it can only use the art tools, search the web, read this repo, and edit work/ and
+README.md. It can't commit or push. The full log of each run is saved in work/logs/.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+ALLOWED = [
+    f"Read(/{ROOT}/**)", "WebSearch", "WebFetch",
+    f"Edit(/{ROOT}/work/**)", f"Edit(/{ROOT}/README.md)",
+    "Bash(tools/find-scan.py *)", "Bash(tools/make-disc.py *)", "Bash(./make-sheet.py *)",
+]
+
+
+def outputs():
+    return {p: p.stat().st_mtime for p in ROOT.glob("*/*-dreamcast-disc*") if p.parent.name != "work"} | \
+           {p: p.stat().st_mtime for p in ROOT.glob("*/*-avery-8960.pdf") if p.parent.name != "sheets"}
+
+
+def describe(tool, args):
+    """One line about what the agent is doing."""
+    what = next((str(args[k]) for k in ("command", "query", "url", "file_path") if args.get(k)), "")
+    what = " ".join(what.replace(f"{ROOT}/", "").split())
+    return f"  {tool}: {what if len(what) < 110 else what[:107] + '...'}"
+
+
+def run(game, model, effort):
+    """Returns True if the agent finished and made new files."""
+    logs = ROOT / "work" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "-", game.lower()).strip("-")
+    log = logs / f"{time.strftime('%Y-%m-%d-%H%M%S')}-{slug}.jsonl"
+    before, began, result = outputs(), time.time(), None
+    print(f"\n=== {game} ({model}, {effort} effort) ===")
+    cmd = ["claude", "-p", f"Make the disc art for this game: {game}", "--agent", "disc-artist",
+           "--model", model, "--effort", effort, "--permission-mode", "dontAsk", "--max-turns", "150",
+           "--strict-mcp-config", "--setting-sources", "project", "--output-format", "stream-json", "--verbose",
+           "--allowedTools", *ALLOWED]
+    try:
+        p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True)
+    except FileNotFoundError:
+        sys.exit("Claude Code isn't installed, or isn't on your PATH.")
+    try:
+        with log.open("w") as f:
+            for line in p.stdout:
+                f.write(line)
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    print(line.rstrip())
+                    continue
+                if msg.get("type") == "assistant":
+                    for part in msg["message"]["content"]:
+                        if part["type"] == "text" and part["text"].strip():
+                            print(part["text"].strip(), flush=True)
+                        elif part["type"] == "tool_use":
+                            print(describe(part["name"], part["input"]), flush=True)
+                elif msg.get("type") == "result":
+                    result = msg
+        p.wait()
+    except KeyboardInterrupt:
+        p.terminate()
+        p.wait()
+        sys.exit("\nStopped.")
+
+    made = [f for f, t in outputs().items() if before.get(f) != t]
+    ok = bool(result) and not result.get("is_error") and bool(made)
+    print(f"\n--- {game}: {'done' if ok else 'NOT finished'} after {(time.time() - began) / 60:.0f} min ---")
+    for f in sorted(made):
+        print(f"  {f.relative_to(ROOT)}")
+    if not ok:
+        why = (result or {}).get("subtype", "no result")
+        print(f"  The agent stopped early or made no files ({why}). Log: {log.relative_to(ROOT)}")
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("game", nargs="+", help="name of the game, in quotes")
+    ap.add_argument("--model", default="claude-haiku-5-5")
+    ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
+    a = ap.parse_args()
+    done = [run(g, a.model, a.effort) for g in a.game]
+    sys.exit(0 if all(done) else 1)
+
+
+if __name__ == "__main__":
+    main()

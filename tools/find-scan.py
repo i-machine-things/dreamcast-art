@@ -4,9 +4,16 @@
     tools/find-scan.py "my game"                   list disc images
     tools/find-scan.py "my game" --get 2 my-game   save number 2 as work/my-game/scan.*
 
+For pictures elsewhere on the web:
+
+    tools/find-scan.py --url ADDRESS my-game       a picture: save it as work/my-game/scan.*
+                                                   a web page: list the pictures on it
+
 Only images are listed or downloaded, never games.
 """
 import argparse
+import html
+import io
 import json
 import re
 import sys
@@ -14,6 +21,8 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from PIL import Image
 
 WORK = Path(__file__).resolve().parent.parent / "work"
 API = "https://archive.org"
@@ -66,11 +75,56 @@ def search(title):
     return sorted(found, key=rank, reverse=True)[:30]
 
 
+def save(data, game):
+    """Check that it really is a picture, then save it as the game's scan."""
+    try:
+        im = Image.open(io.BytesIO(data))
+        im.verify()
+    except Exception:
+        sys.exit("That isn't a picture.")
+    ext = {"JPEG": ".jpg", "PNG": ".png", "TIFF": ".tif", "WEBP": ".webp"}.get(im.format)
+    if not ext:
+        sys.exit(f"Can't use {im.format} pictures. Find a JPEG or PNG.")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", game):
+        sys.exit("The game should look like my-game: lower case letters, numbers and dashes.")
+    folder = WORK / game
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("scan.*"):
+        old.unlink()
+    out = folder / f"scan{ext}"
+    out.write_bytes(data)
+    print(f"Saved {out.relative_to(WORK.parent)}, {im.width} x {im.height} pixels")
+
+
+def from_web(url, game):
+    if not url.startswith(("http://", "https://")):
+        sys.exit("The address should start with http:// or https://")
+    try:
+        with fetch(url) as r:
+            kind, url, data = r.headers.get_content_type(), r.url, r.read(80_000_000)
+    except Exception as e:
+        sys.exit(f"Couldn't open it: {e}")
+    if kind != "text/html":
+        save(data, game)
+        return
+    text = html.unescape(data.decode("utf-8", "replace"))
+    found = re.findall(r"""["'(\s,]([^"'()\s,<>]+\.(?:jpe?g|png|webp|tiff?)(?:\?[^"'()\s,<>]*)?)""", text, re.I)
+    links = list(dict.fromkeys(urllib.parse.urljoin(url, f.replace("\\/", "/")) for f in found))
+    links.sort(key=lambda u: not DISC.search(u.rsplit("/", 1)[-1]))
+    print("\n".join(["That's a web page. Pictures on it:"] + links[:40]) if links else "No pictures on that page.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("title")
+    ap.add_argument("title", nargs="?")
     ap.add_argument("--get", nargs=2, metavar=("NUMBER", "GAME"))
+    ap.add_argument("--url", nargs=2, metavar=("ADDRESS", "GAME"))
     a = ap.parse_args()
+    if a.url:
+        from_web(*a.url)
+        return
+    if not a.title:
+        ap.error("give the name of the game")
     cache = WORK / ".scans" / (re.sub(r"\W+", "-", a.title.lower()) + ".json")
     if a.get and cache.exists():
         found = json.loads(cache.read_text())
@@ -88,12 +142,9 @@ def main():
     if not 1 <= n <= len(found):
         sys.exit(f"Pick a number from 1 to {len(found)}")
     f = found[n - 1]
-    out = WORK / a.get[1] / ("scan" + Path(f["name"]).suffix.lower())
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with fetch(f"{API}/download/{f['id']}/{urllib.parse.quote(f['name'])}") as r, out.open("wb") as w:
-        while chunk := r.read(1 << 20):
-            w.write(chunk)
-    print(f"Saved {out}\nSource: {API}/details/{f['id']}")
+    with fetch(f"{API}/download/{f['id']}/{urllib.parse.quote(f['name'])}") as r:
+        save(r.read(), a.get[1])
+    print(f"Source: {API}/details/{f['id']}")
 
 
 if __name__ == "__main__":

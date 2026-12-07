@@ -49,13 +49,20 @@ Needs Firefox, `python3-numpy` and `python3-pil`.
 
 ## Have an agent make the art
 
-[.claude/agents/disc-artist.md](.claude/agents/disc-artist.md) is a prompt for a small, cheap model. It finds a scan, cleans it up and makes the SVG, PNG and label PDF. Run it from this folder:
+Run this from this folder, with the name of the game in quotes:
 
 ```
-claude --agent disc-artist --model claude-haiku-5-5 --effort low "Make the disc art for GAME"
+./make-art.py "Crazy Taxi"
+./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
 ```
 
-It doesn't commit anything, so check the result first. Its working files are in `work/`, which git ignores.
+A small, cheap model (Haiku 5.5 on low effort) finds a scan, cleans it up and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+
+Not good enough? Let it think harder with `--effort medium`, or use a bigger model with `--model sonnet`.
+
+It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. It can't commit or push, so check the result first.
+
+Its instructions are in [.claude/agents/disc-artist.md](.claude/agents/disc-artist.md). Its working files and logs are in `work/`, which git ignores.
 
 It checks whether the game had an official Dreamcast release, and the note at the bottom of the disc follows from that:
 
