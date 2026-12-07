@@ -42,6 +42,12 @@ def describe(tool, args):
     return f"  {tool}: {what if len(what) < 110 else what[:107] + '...'}"
 
 
+def status(text=""):
+    """A line that keeps replacing itself, so you can see it's alive during long silences."""
+    if sys.stdout.isatty():
+        print(f"\r\033[K{text}", end="", flush=True)
+
+
 def run(game, model, effort):
     """Returns True if the agent finished and made new files."""
     logs = ROOT / "work" / "logs"
@@ -74,13 +80,19 @@ def run(game, model, effort):
                 except ValueError:
                     print(line.rstrip())
                     continue
+                if msg.get("subtype") == "thinking_tokens":
+                    status(f"  Thinking... {msg.get('estimated_tokens', 0):,} tokens")
+                    continue
                 if msg.get("type") == "assistant":
+                    status()
                     for part in msg["message"]["content"]:
                         if part["type"] == "text" and part["text"].strip():
                             print(part["text"].strip(), flush=True)
                         elif part["type"] == "tool_use":
                             print(describe(part["name"], part["input"]), flush=True)
+                            status("  Working...")
                 elif msg.get("type") == "result":
+                    status()
                     result = msg
         p.wait()
     except KeyboardInterrupt:
