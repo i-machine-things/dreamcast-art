@@ -1,34 +1,76 @@
 # dreamcast-art
 
-Disc art for Dreamcast games and ports, one folder per game.
-
-Each folder has:
-
-- `*-disc-600dpi.png`: the disc art to print. 120 mm at 600 dpi, transparent hub and corners.
-- `*-disc.svg`: editable version.
-- `*-avery-8960.pdf`: ready-to-print label sheet. US Letter, two labels per sheet. Print at 100% / actual size.
+Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD labels.
 
 | Folder | Notes |
 |---|---|
 | [sonic-cd](sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
-| [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version for glossy labels. |
-| [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2. No black ink areas. |
+| [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version. |
+| [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2 on one sheet. No black ink areas. |
+| [sheets](sheets) | Mixed sheets made with `make-sheet.py`. |
+| [template](template) | Label sheet layout with dimensions. |
 
-SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP.
+Each game folder has:
 
-## Mixed sheets
+- `*-avery-8960.pdf`: ready-to-print label sheet, two labels on US Letter.
+- `*-disc-600dpi.png`: the disc art alone, 120 mm at 600 dpi.
+- `*-disc.svg`: editable version.
 
-Put two different discs on one label sheet:
+## SOP: print and apply a label
+
+1. **Burn and test the disc first.** A label can't be moved or peeled off safely.
+2. **Pick the sheet.**
+   - Same game twice, or a two-disc set: use the PDF in the game's folder.
+   - Two different games: make a mixed sheet (next section).
+3. **Set up the printer.**
+   - Paper size: US Letter.
+   - Scale: 100% / actual size. Turn off "fit to page".
+   - Paper type: glossy or photo, if the printer has it.
+4. **Test on plain paper.** Hold the print behind a label sheet against a light. The colour should run past every label edge by about the same amount. If the size looks wrong, print `template/avery-8960-template.pdf` and measure the 50 mm bar.
+5. **Print on the label sheet.** Feed one sheet at a time, label side to the print head.
+6. **Let it dry** until the ink no longer smears. Black areas take the longest.
+7. **Apply the label.** Use a label applicator if you have one. Centre it on the hub, then smooth from the middle outwards.
+
+## SOP: make a mixed sheet
+
+Run these from this folder:
 
 ```
 ./make-sheet.py                            # list the discs
-./make-sheet.py sonic-cd jet-grind-radio   # first one goes on top
+./make-sheet.py sonic-cd jet-grind-radio   # first disc goes on top
+./make-sheet.py jet-grind-radio-purple     # two copies of one disc
 ```
 
-The PDF is saved in `sheets/`. Needs Firefox, `python3-numpy` and `python3-pil`.
+The PDF is saved in `sheets/`. Add `-o name.pdf` to save it somewhere else.
 
-## Template
+A two-disc set such as `skies-of-arcadia` already has its own sheet, so the script refuses the set name. To reprint one disc, name it: `skies-of-arcadia-disc-2`.
 
-[template](template) has the label sheet layout with dimensions, for making new ones.
+Needs Firefox, `python3-numpy` and `python3-pil`.
 
-`Avery8960-GlossyFull-FaceCDLabels.pdf` is the reference sheet from Avery's online editor.
+## SOP: add a new game
+
+1. Make a folder named after the game, such as `crazy-taxi/`.
+2. Draw the art as a 120 mm square SVG. Sizes are in `template/avery-8960-template.pdf`.
+   - Run the background to the full 120 mm and in to the 15 mm hole. The script adds the overscan.
+   - Keep text, logos and outline rings inside 112 mm.
+   - Use black sparingly. It doesn't hold well on the glossy labels.
+3. Save it as `crazy-taxi/crazy-taxi-dreamcast-disc.svg`. For a set, use `crazy-taxi-disc-1-dreamcast-disc.svg` and so on.
+4. Make its sheet:
+
+   ```
+   ./make-sheet.py crazy-taxi -o crazy-taxi/crazy-taxi-avery-8960.pdf
+   ```
+
+   For a two-disc set, name both discs:
+
+   ```
+   ./make-sheet.py crazy-taxi-disc-1 crazy-taxi-disc-2 -o crazy-taxi/crazy-taxi-avery-8960.pdf
+   ```
+
+5. Add the game to the table at the top, then commit.
+
+If a ring has to sit closer to the edge than 112 mm, add `data-label-scale="0.965"` to the opening `<svg>` tag. The script then shrinks the art slightly so the ring isn't cut off.
+
+## Fonts
+
+The SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP. Without them, the text will look different and so will any sheet made from the SVG.
