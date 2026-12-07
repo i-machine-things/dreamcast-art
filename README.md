@@ -16,6 +16,19 @@ Each folder has:
 
 SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP.
 
+## Mixed sheets
+
+Put two different discs on one label sheet:
+
+```
+./make-sheet.py                            # list the discs
+./make-sheet.py sonic-cd jet-grind-radio   # first one goes on top
+```
+
+The PDF is saved in `sheets/`. Needs Firefox, `python3-numpy` and `python3-pil`.
+
+## Template
+
 [template](template) has the label sheet layout with dimensions, for making new ones.
 
 `Avery8960-GlossyFull-FaceCDLabels.pdf` is the reference sheet from Avery's online editor.
