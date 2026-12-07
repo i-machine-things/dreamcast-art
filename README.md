@@ -16,7 +16,7 @@ Each game folder has:
 - `*-disc-600dpi.png`: the disc art alone, 120 mm at 600 dpi.
 - `*-disc.svg`: editable version.
 
-## SOP: print and apply a label
+## Print and apply a label
 
 1. **Burn and test the disc first.** A label can't be moved or peeled off safely.
 2. **Pick the sheet.**
@@ -31,7 +31,7 @@ Each game folder has:
 6. **Let it dry** until the ink no longer smears. Black areas take the longest.
 7. **Apply the label.** Use a label applicator if you have one. Centre it on the hub, then smooth from the middle outwards.
 
-## SOP: make a mixed sheet
+## Make a mixed sheet
 
 Run these from this folder:
 
@@ -47,7 +47,7 @@ A two-disc set such as `skies-of-arcadia` already has its own sheet, so the scri
 
 Needs Firefox, `python3-numpy` and `python3-pil`.
 
-## SOP: add a new game
+## Add a new game
 
 1. Make a folder named after the game, such as `crazy-taxi/`.
 2. Draw the art as a 120 mm square SVG. Sizes are in `template/avery-8960-template.pdf`.
