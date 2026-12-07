@@ -6,7 +6,7 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 |---|---|
 | [sonic-cd](sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
 | [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version. |
-| [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2 on one sheet. No black ink areas. |
+| [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2 on one sheet. No black areas. |
 | `sheets` | Mixed sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
 
@@ -18,18 +18,31 @@ Each game folder has:
 
 ## Print and apply a label
 
-1. **Burn and test the disc first.** A label can't be moved or peeled off safely.
-2. **Pick the sheet.**
+For the Xerox Phaser 6022, a colour laser printer.
+
+1. **Check the label pack.** It has to say it works in laser printers. Labels made only for inkjets can damage the printer, and toner won't stick to them.
+2. **Burn and test the disc first.** A label can't be moved or peeled off safely.
+3. **Pick the sheet.**
    - Same game twice, or a two-disc set: use the PDF in the game's folder.
    - Two different games: make a mixed sheet (next section).
-3. **Set up the printer.**
-   - Paper size: US Letter.
-   - Scale: 100% / actual size. Turn off "fit to page".
-   - Paper type: glossy or photo, if the printer has it.
-4. **Test on plain paper.** Hold the print behind a label sheet against a light. The colour should run past every label edge by about the same amount. If the size looks wrong, print `template/avery-8960-template.pdf` and measure the 50 mm bar.
-5. **Print on the label sheet.** Feed one sheet at a time, label side to the print head.
-6. **Let it dry** until the ink no longer smears. Black areas take the longest.
-7. **Apply the label.** Use a label applicator if you have one. Centre it on the hub, then smooth from the middle outwards.
+4. **Test on plain paper.** Print at 100%, then hold the print behind a label sheet against a light. The colour should run past every label edge by about the same amount. If the size looks wrong, print `template/avery-8960-template.pdf` and measure the 50 mm bar.
+5. **Load the label sheet** face up in the tray, with all other paper taken out.
+   - Only use whole sheets. Never print on a sheet with a label missing or lifting: it can damage the printer.
+   - Never run a sheet through twice. Fill both labels in one go.
+6. **Print with these settings:**
+   - Media type: **Labels**. This sets the heat that melts the toner on. With "Auto" the toner can rub off.
+   - Paper size: Letter. Scaling: none, or 100%.
+
+   Or from a terminal:
+
+   ```
+   lp -d Xerox_Phaser_6022 -o media=Letter -o MediaType=Labels -o print-scaling=none sheet.pdf
+   ```
+
+7. **Let it cool for a minute, then rub a dark corner with your thumb.** If toner comes off, turn up the heat for labels on the printer: Menu > Admin Menu > Maintenance Menu > Adjust Fusing Unit > Labels. Go up one step at a time. If the toner looks blistered or blotchy, go down.
+8. **Apply the label.** Use a label applicator if you have one. Centre it on the hub, then smooth from the middle outwards.
+
+Keep unused sheets flat in their closed pack. Damp labels print badly and jam.
 
 ## Make a mixed sheet
 
@@ -77,7 +90,7 @@ The agent uses two tools that also work by hand: `tools/find-scan.py` and `tools
 2. Draw the art as a 120 mm square SVG. Sizes are in `template/avery-8960-template.pdf`.
    - Run the background to the full 120 mm and in to the 15 mm hole. The script adds the overscan.
    - Keep text, logos and outline rings inside 112 mm.
-   - Use black sparingly. It doesn't hold well on the glossy labels.
+   - Use black sparingly. Large black areas haven't held well on the labels.
 3. Save it as `crazy-taxi/crazy-taxi-dreamcast-disc.svg`. For a set, use `crazy-taxi-disc-1-dreamcast-disc.svg` and so on.
 4. Make its sheet:
 
