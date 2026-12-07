@@ -47,7 +47,24 @@ A two-disc set such as `skies-of-arcadia` already has its own sheet, so the scri
 
 Needs Firefox, `python3-numpy` and `python3-pil`.
 
-## Add a new game
+## Have an agent make the art
+
+[.claude/agents/disc-artist.md](.claude/agents/disc-artist.md) is a prompt for a small, cheap model. It finds a scan, cleans it up and makes the SVG, PNG and label PDF. Run it from this folder:
+
+```
+claude --agent disc-artist --model claude-haiku-5-5 --effort low "Make the disc art for GAME"
+```
+
+It doesn't commit anything, so check the result first. Its working files are in `work/`, which git ignores.
+
+It checks whether the game had an official Dreamcast release, and the note at the bottom of the disc follows from that:
+
+- Official release: "Personal backup copy. Not for resale."
+- Fan-made port: "Unofficial fan-made port for Dreamcast. Not produced or licensed by SEGA. Not for resale."
+
+The agent uses two tools that also work by hand: `tools/find-scan.py` and `tools/make-disc.py`. Run either with `--help`. They need `python3-scipy` and `python3-contourpy` as well as the packages above.
+
+## Add a new game by hand
 
 1. Make a folder named after the game, such as `crazy-taxi/`.
 2. Draw the art as a 120 mm square SVG. Sizes are in `template/avery-8960-template.pdf`.
