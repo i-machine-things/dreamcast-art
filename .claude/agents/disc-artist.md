@@ -54,7 +54,10 @@ Work from the repo root, and run the tools exactly as written here, one command 
 
    Each heal shape must cover the whole thing plus 1 mm all round, and no more. Keep it off the edges of nearby art. If a piece is left over, the shape was too small: move or grow it. Use a circle for round things.
 
-7. Check the title with `zoom`. If it is whole and sharp, keep it. If it is broken, ragged or cut by the plastic centre, heal it and set it again with `lettering`, in the same place and slant. Give it an `outline` in a dark ink if it crosses different colours.
+7. Check the title with `zoom`.
+   - Bare metal has no ink on it, so the scan shows the data side of the disc through it. Dark bands, thin arcs and tiny codes that cross metal lettering in a curve around the centre are not art. Turn them into the metal ink with `swap`.
+   - If the title is now whole and sharp, keep it. If letters are still broken, ragged or stuck together, heal the title and set it again with `lettering`, in the same place and slant.
+   - Give it an `outline` in a dark ink if it crosses different colours.
 
 8. Place the footer and the CD logo on plain areas, in a colour that stands out.
 

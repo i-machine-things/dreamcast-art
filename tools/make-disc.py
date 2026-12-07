@@ -30,6 +30,11 @@ Recipe, all positions in mm from the top left of the 120 x 120 mm disc:
                 reaches the green circle is extended to the edge of the disc.
     small_text  lettering with strokes thinner than this many mm is removed, and what is behind it
                 filled in. Lower it if small details of the art go missing. 0 keeps everything.
+    swap        areas where one ink was mistaken for another, by print colour:
+                [{"box": [x0, y0, x1, y1], "ring": [20, 23.5], "from": "#rrggbb", "to": "#rrggbb"}]
+                Bare metal is see-through to the data side of the disc. Near the centre that shows
+                up as a dark band, arcs and tiny codes across metal lettering. They are not art:
+                swap them to the metal ink. With two shapes, only where they overlap is swapped.
     heal        areas to remove from the art, like logos and badges. The shapes and colours around
                 them are continued across. Keep them tight: only as big as the thing to remove.
     cover       areas to paint: {"curve": [[x, y], ...], "fill": "#rrggbb"}. Use it to redraw
@@ -132,6 +137,9 @@ def curve(points):
 
 
 def shape_mask(s):
+    keys = [k for k in ("box", "circle", "poly", "curve", "ring") if k in s]
+    if len(keys) > 1:
+        return np.logical_and.reduce([shape_mask({k: s[k]}) for k in keys])
     if "curve" in s:
         s = {"poly": curve(s["curve"])}
     im = Image.new("L", (N, N), 0)
@@ -431,7 +439,7 @@ def outline(mask, s):
     return "".join(out)
 
 
-def separate(a, inks, s, r, heal, outside):
+def separate(a, inks, s, r, heal, outside, swaps):
     """Give every pixel to its nearest ink, then take out fringes, specks and small lettering."""
     a = ndi.median_filter(a, (3, 3, 1)).astype(np.float32)
     if r.get("descreen"):
@@ -443,6 +451,8 @@ def separate(a, inks, s, r, heal, outside):
             d = ((a - (lab(rgb(c)) * [.8, 1, 1]).astype(np.float32)) ** 2).sum(-1)
             near = d < best
             best[near], out[near] = d[near], ink["group"]
+    for mask, old, new in swaps:
+        out[mask & (out == old)] = new
     size = max(1.0, .65 * s)
     n = math.ceil(size)
     yy, xx = np.mgrid[-n:n + 1, -n:n + 1]
@@ -601,7 +611,13 @@ def build(game):
     prints = list(dict.fromkeys(i["print"].lower() for i in r["inks"]))
     inks = [dict(i, scan=[i["scan"]] if isinstance(i["scan"], str) else i["scan"],
                  group=prints.index(i["print"].lower())) for i in r["inks"]]
-    ink_map = separate(scan, inks, s, r, heal, outside)
+    swaps = []
+    for x in r.get("swap", []):
+        for k in ("from", "to"):
+            if str(x.get(k)).lower() not in prints:
+                sys.exit(f"swap: {k} should be the print colour of one of the inks: {', '.join(prints)}")
+        swaps.append((shape_mask(x), prints.index(x["from"].lower()), prints.index(x["to"].lower())))
+    ink_map = separate(scan, inks, s, r, heal, outside, swaps)
     layers = {c: (ink_map == i) & area for i, c in enumerate(prints) if rgb(c) is not None and c != bg.lower()}
     edges = {i["print"].lower(): i["outline"] for i in inks if i.get("outline")}
     o = [f'<rect width="{N}" height="{N}" fill="{bg}"/>']
@@ -761,7 +777,7 @@ def start(game, scan):
         "scan": name, "port": None, "copyright": "", "disc": disc, "edge": find_edge(a), "rotate": 0, "background": bg,
         "inks": [{"scan": [c], "print": c} for c, *_ in found],
         "art": [{"circle": [60, 60, 60]}], "small_text": 0.4,
-        "heal": [], "cover": [], "lettering": [], "hub": None, "rings": [],
+        "swap": [], "heal": [], "cover": [], "lettering": [], "hub": None, "rings": [],
         "cd_logo": {"x": 24, "y": 66, "w": 17, "colour": light},
         "footer": {"y": 92, "size": 1, "colour": light, "plate": None},
         "extra": "", "descreen": print_dots(a), "specks": 0.05}
