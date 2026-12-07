@@ -50,7 +50,10 @@ Work from the repo root, and run the tools exactly as written here, one command 
    - If parts of the disc are just plain background with text on it, leave those parts out of `art`: use a few shapes that fit around the things on the Keep list. That clears all the rest at once.
    - If the art covers the whole disc, keep the circle in `art`, and use `heal` on each thing to remove.
 
-   The clear plastic centre has ridges and shiny rings that are not part of the art. Cover it with `hub` if it is all one colour, or heal them.
+   The art carries on through the clear plastic centre, all the way to the hole. Keep it.
+   - The raised plastic ring around the centre is not art. Heal it with a thin ring, usually about `{"ring": [16.6, 19.8]}`. Read the exact radii from `grid.png`.
+   - Where the art inside the ring comes out broken, continue it with `cover` curves, following what you see in the scan.
+   - Never hide the centre under a solid disc. Only use `hub` if the original has one plain colour there, or nothing printed at all.
 
    Each heal shape must cover the whole thing plus 1 mm all round, and no more. Keep it off the edges of nearby art. If a piece is left over, the shape was too small: move or grow it. Use a circle for round things.
 

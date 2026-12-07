@@ -7,6 +7,7 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 | [sonic-cd](sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
 | [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version. |
 | [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2 on one sheet. No black areas. |
+| [mortal-kombat-gold](mortal-kombat-gold) | Kung Lao, Kitana and Baraka in gold tones, with deep maroon instead of black. |
 | `sheets` | Mixed sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
 

@@ -44,7 +44,8 @@ Recipe, all positions in mm from the top left of the 120 x 120 mm disc:
                 [{"text": "MY GAME", "box": [x0, y0, x1, y1], "colour": "#rrggbb", "slant": 12,
                   "outline": ["#rrggbb", 0.5], "font": "narrow"}]
                 font is narrow, wide or round. slant (degrees) and outline are optional.
-    hub         {"r": 23, "fill": "#rrggbb"} covers the centre with one colour, or null
+    hub         {"r": 23, "fill": "#rrggbb"} fills the centre with one colour, or null. Only for discs
+                with one plain colour or nothing printed there. Otherwise heal the plastic ring.
     rings       outlines around the disc: [{"r": 55, "w": 0.5, "colour": "#rrggbb"}]
     cd_logo     {"x": centre, "y": centre, "w": width, "colour": "#rrggbb"}, or null
     footer      Dreamcast logo, copyright, SEGA logo and note, centred. "y" is its top edge, "size"
