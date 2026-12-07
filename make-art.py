@@ -3,8 +3,9 @@
 
     ./make-art.py "Crazy Taxi"
     ./make-art.py "Crazy Taxi" "Crazy Taxi 2"           one after the other
-    ./make-art.py --effort medium "Crazy Taxi"          let it think harder
-    ./make-art.py --model sonnet "Crazy Taxi"           use a bigger model
+    ./make-art.py --model haiku --effort low "Crazy Taxi"     cheaper, rougher
+
+It uses Opus 5.5 on high effort unless you say otherwise.
 
 The agent finds a scan, cleans it up and makes the SVG, PNG and label PDF in the game's
 folder. You see each step as it happens. Press Ctrl+C to stop it.
@@ -101,8 +102,9 @@ def run(game, model, effort):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("game", nargs="+", help="name of the game, in quotes")
-    ap.add_argument("--model", default="claude-haiku-5-5")
-    ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
+    # Models: claude-opus-5-5, claude-fable-5-2, claude-sonnet-5-5, claude-haiku-5-5
+    ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     a = ap.parse_args()
     done = [run(g, a.model, a.effort) for g in a.game]
     sys.exit(0 if all(done) else 1)

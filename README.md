@@ -69,9 +69,9 @@ Run this from this folder, with the name of the game in quotes:
 ./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
 ```
 
-A small, cheap model (Haiku 5.5 on low effort) finds a scan, redraws it in clean solid colours and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+An AI agent (Opus 5.5 on high effort) finds a scan, redraws it in clean solid colours and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
 
-Not good enough? Let it think harder with `--effort medium`, or use a bigger model with `--model sonnet`.
+To use less of your plan, pick a smaller model: `--model haiku --effort low`.
 
 It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. It can't commit or push, so check the result first.
 
