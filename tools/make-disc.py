@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Turn a disc scan into printable disc art.
+"""Turn a disc scan into printable disc art, redrawn as clean shapes in solid colours.
 
     tools/make-disc.py start GAME [SCAN]    find the disc, list its colours, write a recipe
+    tools/make-disc.py pick GAME X Y        show the colour of the scan at a spot
     tools/make-disc.py build GAME           build the art from the recipe and check it
     tools/make-disc.py zoom GAME X Y SIZE   close-up of a SIZE mm square, X Y is its top left corner
-    tools/make-disc.py finish GAME          build, then save the SVG, PNG and Avery PDF in the game's folder
+    tools/make-disc.py finish GAME          build, then save the SVG, PNG and Avery PDF in the game's
+                                            folder. Refuses while there are CHECK lines.
 
 GAME is the folder name, like my-game. For one disc of a set use my-game-disc-1.
 SCAN defaults to work/GAME/scan.*. Until "finish", everything stays in work/GAME/:
@@ -18,37 +20,43 @@ Recipe, all positions in mm from the top left of the 120 x 120 mm disc:
 
     port        true if the game never had an official Dreamcast release, so this is a fan-made
                 port. false if it did. This picks the note printed at the bottom.
-    copyright   like "©1999 SEGA". Use the line printed on the disc.
-    disc        [x, y, radius] of the disc in the scan, in scan pixels. The red circle in
-                grid.png should sit on the edge of the disc. Adjust if it doesn't.
-    edge        radius in mm where the printing stops and the plastic rim starts. Art that
-                reaches it is extended outward from there.
+    copyright   like "©1999 SEGA". Use the year and company printed on the disc.
     rotate      degrees to turn the scan clockwise (negative: counter-clockwise) to level it
     background  colour that fills the disc wherever there is no art
-    inks        the flat colours in the scan. "scan" lists the colours to look for, "print" is
-                the colour to use instead. An ink printed in the background colour disappears.
-    art         areas to copy from the scan. Everything outside them becomes background.
-                  {"box": [x0, y0, x1, y1], "mode": "flat"}    solid colours, redrawn as shapes
-                  {"circle": [x, y, r], "mode": "photo"}       painted or photo art, cleaned up
-    heal        areas to fill from their surroundings, for text printed on top of art
-    cover       areas to paint over: {"box": [...], "fill": "#rrggbb"}, fill defaults to background
-    hub         {"r": 23, "fill": "#rrggbb"} covers the clear plastic centre, or null
+    inks        the solid colours of the art. "scan" lists every shade in the scan that belongs to
+                this ink, "print" is the colour to print it in. An ink printed in the background
+                colour disappears. Add "outline": ["#rrggbb", 0.4] to draw a 0.4 mm edge around it.
+    art         the parts of the scan to keep. Everything outside them becomes background. Art that
+                reaches the green circle is extended to the edge of the disc.
+    small_text  lettering with strokes thinner than this many mm is removed, and what is behind it
+                filled in. Lower it if small details of the art go missing. 0 keeps everything.
+    heal        areas to remove from the art, like logos and badges. The shapes and colours around
+                them are continued across. Keep them tight: only as big as the thing to remove.
+    cover       areas to paint: {"curve": [[x, y], ...], "fill": "#rrggbb"}. Use it to redraw
+                something heal didn't get right. fill defaults to the background.
+    lettering   titles to set again when the scan can't give you clean ones, like a logo that runs
+                across the plastic centre. Heal the old one first. The text is fitted to the box:
+                [{"text": "MY GAME", "box": [x0, y0, x1, y1], "colour": "#rrggbb", "slant": 12,
+                  "outline": ["#rrggbb", 0.5], "font": "narrow"}]
+                font is narrow, wide or round. slant (degrees) and outline are optional.
+    hub         {"r": 23, "fill": "#rrggbb"} covers the centre with one colour, or null
     rings       outlines around the disc: [{"r": 55, "w": 0.5, "colour": "#rrggbb"}]
     cd_logo     {"x": centre, "y": centre, "w": width, "colour": "#rrggbb"}, or null
-    footer      Dreamcast logo, copyright, SEGA logo and note, centred. "y" is its top edge,
-                "size" scales it, "plate" is a colour to put behind it or null. Always printed.
+    footer      Dreamcast logo, copyright, SEGA logo and note, centred. "y" is its top edge, "size"
+                scales it, "plate" is a colour to put behind it or null. Always printed.
     extra       your own SVG elements, in mm, drawn on top of the art
     descreen    0 to 4, smooths away print dots before tracing
     specks      smallest detail to keep, in square mm
-    lift        for photo art: a deep colour to use in place of black, or null
+    disc, edge  where the disc is in the scan: [x, y, radius] in scan pixels, and the radius in mm
+                where the art stops. Only change these if the red circle in grid.png is not on the
+                edge of the printing.
 
-Shapes: "box": [x0, y0, x1, y1]   "circle": [x, y, r]   "poly": [[x, y], ...]
-        "ring": [r0, r1]  the band between two radii, around the disc centre
+Shapes: "box": [x0, y0, x1, y1]   "circle": [x, y, r]   "poly": [[x, y], ...] straight sides
+        "curve": [[x, y], ...] smooth closed curve through the points
+        "ring": [r0, r1] the band between two radii, around the disc centre
 """
 import argparse
-import base64
 import importlib.util
-import io
 import json
 import math
 import re
@@ -60,6 +68,7 @@ import numpy as np
 from contourpy import contour_generator
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
+from scipy import optimize
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,6 +77,8 @@ N = 2835                # 120 mm at 600 dpi
 MM = 600 / 25.4
 MID = N / 2
 SAFE, HOLE = 56.0, 7.5  # radius in mm
+PRINTED = 58.2          # usual radius of the printing on a disc
+PLASTIC, HUB = 10.2, 23.5  # nothing is printed inside the first, the second is see-through
 MARK = 'data-tool="make-disc"'
 NOTES = {True: ["Unofficial fan-made port for Dreamcast", "Not produced or licensed by SEGA. Not for resale."],
          False: ["Personal backup copy. Not for resale."]}
@@ -109,7 +120,20 @@ def contrast(a, b):
     return (b + .05) / (a + .05)
 
 
+def curve(points):
+    """Smooth closed curve through the points."""
+    p = np.array(points, float)
+    if len(p) < 3:
+        sys.exit("A curve needs at least 3 points.")
+    a, b, c, d = np.roll(p, 1, 0), p, np.roll(p, -1, 0), np.roll(p, -2, 0)
+    t = np.linspace(0, 1, 24, endpoint=False)[:, None, None]
+    q = .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3)
+    return q.transpose(1, 0, 2).reshape(-1, 2).tolist()
+
+
 def shape_mask(s):
+    if "curve" in s:
+        s = {"poly": curve(s["curve"])}
     im = Image.new("L", (N, N), 0)
     d = ImageDraw.Draw(im)
     if "box" in s:
@@ -125,7 +149,7 @@ def shape_mask(s):
         d.ellipse([MID - b, MID - b, MID + b, MID + b], fill=255)
         d.ellipse([MID - a, MID - a, MID + a, MID + a], fill=0)
     else:
-        sys.exit(f"Shape needs box, circle, poly or ring: {json.dumps(s)}")
+        sys.exit(f"Shape needs box, circle, poly, curve or ring: {json.dumps(s)}")
     return np.array(im) > 0
 
 
@@ -139,7 +163,8 @@ def shape_path(s):
         return circle(*(v * MM for v in s["circle"]))
     if "ring" in s:
         return "".join(circle(MID, MID, r * MM) for r in s["ring"])
-    return "M" + " ".join(f"{x * MM:.1f},{y * MM:.1f}" for x, y in s["poly"]) + "Z"
+    points = curve(s["curve"]) if "curve" in s else s["poly"]
+    return "M" + " ".join(f"{x * MM:.1f},{y * MM:.1f}" for x, y in points) + "Z"
 
 
 def union(shapes):
@@ -160,8 +185,8 @@ def open_scan(path):
     return im.convert("RGB")
 
 
-def find_disc(im):
-    """Fit a circle to the outline of the disc."""
+def find_outline(im):
+    """Fit a circle to the outline of the disc. Returns x, y, radius in scan pixels."""
     k = max(im.size) / 900
     small = im.resize((round(im.width / k), round(im.height / k)), Image.LANCZOS)
     a = np.array(small).astype(float)
@@ -194,7 +219,36 @@ def find_disc(im):
         if keep.all() or keep.sum() < 60:
             break
         p = p[keep]
-    return [round(float(v * k), 1) for v in (s[0] + .5, s[1] + .5, r)]
+    return [float(v * k) for v in (s[0] + .5, s[1] + .5, r)]
+
+
+def find_disc(im):
+    """Find the edge of the printing, which is where the colour changes all the way round."""
+    k = max(im.size) / 1000
+    a = np.array(im.resize((round(im.width / k), round(im.height / k)), Image.LANCZOS)).astype(np.float32)
+    a = ndi.gaussian_filter(a, (.8, .8, 0))
+    size = max(a.shape[:2])
+    t = np.linspace(0, 2 * np.pi, 360, endpoint=False)
+
+    def ring(x, y, r):
+        at = [y - .5 + r * np.sin(t), x - .5 + r * np.cos(t)]
+        return np.stack([ndi.map_coordinates(a[..., i], at, order=1, mode="nearest") for i in range(3)], -1)
+
+    def score(v, gap):
+        x, y, r = v
+        return np.minimum(np.abs(ring(x, y, r - gap) - ring(x, y, r + gap)).max(1), 160).mean()
+    x, y, r = (v / k for v in find_outline(im))
+    r = min(r, size / 2)
+    best = (x, y, r * .97)
+    for gap, step, reach, near in ((5, 5, 3, .92), (3, 2, 2, .985), (2, 1, 2, .995)):
+        x, y, r0 = best
+        radii = np.arange(r * .91, r * 1.0, 2) if gap == 5 else np.arange(r0 * near, r0 * (2 - near), 1)
+        best = max(((x + i * step, y + j * step, q) for i in range(-reach, reach + 1)
+                    for j in range(-reach, reach + 1) for q in radii), key=lambda v: score(v, gap))
+    fit = optimize.minimize(lambda v: -score(v, 2), best, method="Nelder-Mead",
+                            options={"initial_simplex": np.array(best) + [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]})
+    x, y, r = fit.x * k
+    return [round(float(v), 1) for v in (x, y, r * 60 / PRINTED)]
 
 
 def straighten(im, disc, rotate):
@@ -227,25 +281,60 @@ def guess_tilt(a):
     return -round(float(best), 1)
 
 
-def colours(a, count=9):
-    yy, xx = np.mgrid[:N:4, :N:4]
+def colours(a, count=12):
+    """The solid colours of the scan: hex, share of the disc, and a spot in mm where each is found."""
+    yy, xx = np.mgrid[2:N:5, 2:N:5]
     r = np.hypot(xx - MID, yy - MID) / MM
-    px = a[::4, ::4][(r < 56) & (r > 24)]
-    strip = Image.fromarray(px[: len(px) // 100 * 100].reshape(100, -1, 3))
-    q = strip.quantize(count, Image.Quantize.MEDIANCUT, kmeans=4)
-    pal = np.array(q.getpalette()[: 3 * count]).reshape(-1, 3)
-    n = np.bincount(np.array(q).ravel(), minlength=len(pal))[: len(pal)]
-    out = []                                    # merge near-identical colours
-    for i in np.argsort(-n):
-        if n[i] < .003 * n.sum():
+    ok = (r < 55.5) & (r > 23)
+    small = ndi.median_filter(a, (5, 5, 1))[2::5, 2::5]
+    flat = np.abs(small.astype(float) - ndi.uniform_filter(small.astype(float), (3, 3, 0))).max(2) < 9
+    px, x, y = small[ok & flat].astype(float), xx[ok & flat] / MM, yy[ok & flat] / MM
+    cells, where, n = np.unique((lab(px) / 5).round().astype(int), axis=0, return_inverse=True, return_counts=True)
+    where = where.ravel()
+    # Rare colours count for more than their size, so small but distinct inks are found too.
+    weight, mean = n ** .5 * (n > 4), np.stack([np.bincount(where, px[:, i]) / n for i in range(3)], -1)
+    spots, pick = lab(mean), [int(np.argmax(weight))]
+    while len(pick) < count:
+        d = np.min([np.linalg.norm(spots - spots[i], axis=1) for i in pick], 0)
+        i = int(np.argmax(weight ** .5 * d * (d > 13)))
+        if not weight[i] or d[i] <= 13:
+            break
+        pick.append(i)
+    near = np.argmin([np.linalg.norm(spots - spots[i], axis=1) for i in pick], 0)[where]
+    out = []
+    for i in range(len(pick)):
+        m = near == i
+        if m.mean() < .002:
             continue
-        for o in out:
-            if np.linalg.norm(lab(pal[i].astype(float)) - lab(o[0])) < 11:
-                o[1] += n[i]
-                break
-        else:
-            out.append([pal[i].astype(float), n[i]])
-    return [(hexa(c), k / n.sum()) for c, k in sorted(out, key=lambda o: -o[1])]
+        c = np.median(px[m], 0)
+        mask = np.zeros(ok.shape, bool)
+        mask[ok & flat] = m
+        j = np.unravel_index(np.argmax(ndi.uniform_filter(mask.astype(np.float32), 9) * mask), mask.shape)
+        out.append((hexa(c), m.mean(), round(xx[j] / MM), round(yy[j] / MM)))
+    return sorted(out, key=lambda o: -o[1])
+
+
+def find_edge(a):
+    """Radius where the art stops: the edge of the printing, or just inside a ring printed around it."""
+    t = np.linspace(0, 2 * np.pi, 720, endpoint=False)
+    a = ndi.median_filter(a, (3, 3, 1)).astype(float)
+
+    def ring(r):
+        return a[(MID + r * MM * np.sin(t)).astype(int), (MID + r * MM * np.cos(t)).astype(int)]
+    inside = ring(55.9)
+    for r in np.arange(56.1, 57.6, .1):
+        if (np.abs(ring(r) - inside).max(1) > 40).mean() > .6:
+            return round(float(r) - .8, 1)
+    return 57.4
+
+
+def print_dots(a):
+    """How much smoothing the scan needs, 0 if it has no visible print dots."""
+    yy, xx = np.mgrid[:N, :N]
+    r = np.hypot(xx - MID, yy - MID) / MM
+    g = np.array(Image.fromarray(a).convert("L")).astype(np.float32)
+    busy = (np.abs(g - ndi.uniform_filter(g, 9)) > 14)[(r > 24) & (r < 55)].mean()
+    return 3 if busy > .25 else 0
 
 
 def grid(a, path):
@@ -265,30 +354,9 @@ def grid(a, path):
             d.text((p, 20), str(v), fill="black", font=font, anchor="mm")
             d.text((20, p), str(v), fill="black", font=font, anchor="mm")
     m = 40 + 60 * z
-    d.ellipse([40, 40, 40 + 120 * z, 40 + 120 * z], outline=(255, 0, 0, 255), width=2)
-    r = SAFE * z
-    d.ellipse([m - r, m - r, m + r, m + r], outline=(0, 160, 0, 255), width=2)
+    for r, colour in ((PRINTED * z, (255, 0, 0, 255)), (SAFE * z, (0, 200, 0, 255))):
+        d.ellipse([m - r, m - r, m + r, m + r], outline=colour, width=2)
     out.save(path)
-
-
-def fill(a, bad):
-    """Fill the bad area smoothly from everything around it."""
-    w = (~bad).astype(np.float32)[..., None]
-    levels = [(a * w, w)]
-    while max(levels[-1][1].shape[:2]) > 2:
-        half = []
-        for x in levels[-1]:
-            x = np.pad(x, ((0, x.shape[0] % 2), (0, x.shape[1] % 2), (0, 0)))
-            half.append(x[::2, ::2] + x[1::2, ::2] + x[::2, 1::2] + x[1::2, 1::2])
-        levels.append(tuple(half))
-    out = None
-    for v, w in reversed(levels):
-        known = v / np.maximum(w, 1e-6)
-        if out is not None:
-            up = out.repeat(2, 0).repeat(2, 1)[:v.shape[0], :v.shape[1]]
-            known = np.where(w > 0, known, ndi.gaussian_filter(up, (1, 1, 0)))
-        out = known
-    return out
 
 
 # ---------------------------------------------------------------- tracing
@@ -363,37 +431,82 @@ def outline(mask, s):
     return "".join(out)
 
 
-def separate(a, inks, s, descreen, specks, heal):
-    """Give every pixel to its nearest ink, then drop fringes and specks."""
+def separate(a, inks, s, r, heal, outside):
+    """Give every pixel to its nearest ink, then take out fringes, specks and small lettering."""
     a = ndi.median_filter(a, (3, 3, 1)).astype(np.float32)
-    if descreen:
-        a = ndi.gaussian_filter(a, (descreen, descreen, 0))
+    if r.get("descreen"):
+        a = ndi.gaussian_filter(a, (r["descreen"], r["descreen"], 0))
     a = lab(a) * np.float32([.8, 1, 1])
     best, out = np.full(a.shape[:2], np.inf, np.float32), np.zeros(a.shape[:2], np.int8)
     for i, ink in enumerate(inks):
         for c in ink["scan"]:
             d = ((a - (lab(rgb(c)) * [.8, 1, 1]).astype(np.float32)) ** 2).sum(-1)
             near = d < best
-            best[near], out[near] = d[near], i
-    r = max(1.0, .65 * s)
-    n = math.ceil(r)
+            best[near], out[near] = d[near], ink["group"]
+    size = max(1.0, .65 * s)
+    n = math.ceil(size)
     yy, xx = np.mgrid[-n:n + 1, -n:n + 1]
-    dot = xx ** 2 + yy ** 2 <= r * r + .01
+    dot = xx ** 2 + yy ** 2 <= size * size + .01
     good = np.zeros(out.shape, bool)
-    for i in range(len(inks)):
+    groups = 1 + max(i["group"] for i in inks)
+    mid = slice(int(MID - HUB * MM), int(MID + HUB * MM) + 1)
+    y, x = np.mgrid[mid, mid] - MID
+    clear = np.hypot(x, y) < HUB * MM
+    for i in range(groups):
         m = out == i
         core = ndi.binary_opening(m, dot)
-        if core.any():
-            core = ndi.binary_dilation(core, iterations=int(5 * s), mask=m)
-            l, _ = ndi.label(core)
-            big = np.bincount(l.ravel()) >= specks * MM * MM
-            big[0] = False
-            good |= big[l]
-    good &= ~heal
+        if not core.any():
+            continue
+        core = ndi.binary_dilation(core, iterations=int(5 * s), mask=m)
+        l, count = ndi.label(core, np.ones((3, 3)))
+        area = np.bincount(l.ravel(), minlength=count + 1)
+        keep = area >= r.get("specks", .05) * MM * MM
+        thin = r.get("small_text", 0)
+        if thin:
+            # Lettering is both thin and short. Thin but long lines are art.
+            thick = ndi.maximum(ndi.distance_transform_edt(core), l, range(count + 1))
+            boxes = ndi.find_objects(l)
+            long = np.array([True] + [math.hypot(b[0].stop - b[0].start, b[1].stop - b[1].start) > 6 * MM
+                                      for b in boxes])
+            keep &= long | (2 * thick > thin * MM)
+        keep[0] = False
+        m = keep[l]
+        # The see-through centre is full of reflections. Only solid shapes are art there.
+        part = m[mid, mid]
+        solid = ndi.distance_transform_edt(ndi.distance_transform_edt(part) <= .3 * MM) <= .4 * MM
+        part &= solid | ~clear
+        l, count = ndi.label(part)
+        inside = np.bincount(l.ravel(), minlength=count + 1) < 8 * MM * MM
+        inside[np.unique(l[~clear])] = False
+        part &= ~inside[l]
+        good |= m
+    good &= ~heal & ~outside
     if not good.any():
         sys.exit("Nothing left after cleaning. Check the ink colours against the scan.")
     i = ndi.distance_transform_edt(~good, return_distances=False, return_indices=True)
+    out = out[tuple(i)]
+    l, _ = ndi.label(heal & ~outside)
+    for box in ndi.find_objects(l):
+        bridge(out, good, l > 0, box, groups)
+    # Past the printed edge, carry on whatever is at the edge.
+    i = ndi.distance_transform_edt(outside, return_distances=False, return_indices=True)
     return out[tuple(i)]
+
+
+def bridge(out, good, heal, box, count):
+    """Continue the shapes around a healed area smoothly across it."""
+    k, pad = 4, 40
+    box = tuple(slice(max(0, b.start - pad), b.stop + pad) for b in box)
+    inks, hole = out[box], heal[box]
+    known = good[box][::k, ::k]
+    v = np.stack([inks[::k, ::k] == i for i in range(count)], -1).astype(np.float32)
+    start = v.copy()
+    for size in [25] * 25 + [13] * 40 + [7] * 60 + [3] * 80:
+        v = ndi.uniform_filter(v, (size, size, 0), mode="nearest")
+        v[known] = start[known]
+    big = np.stack([ndi.zoom(v[..., i], k, order=1, mode="nearest", grid_mode=True)[:hole.shape[0], :hole.shape[1]]
+                    for i in range(count)], -1)
+    inks[hole] = big.argmax(-1)[hole]
 
 
 # ---------------------------------------------------------------- building
@@ -404,6 +517,37 @@ def logo(name, x, y, w, colour, inner="#ffffff"):
     _, _, vw, vh = map(float, vb.split())
     body = t[t.index(">") + 1:t.rindex("</svg>")].replace("#111111", colour).replace("#222222", inner)
     return f'<svg x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{w * vh / vw:.1f}" viewBox="{vb}">{body}</svg>'
+
+
+# family, weight, width and the name of the font file's style
+FONTS = {"narrow": ("Noto Sans", 900, "75%", "Condensed Black"), "wide": ("Lato", 900, "100%", "Black"),
+         "round": ("DejaVu Sans", 700, "100%", "Bold")}
+
+
+def lettering(t):
+    """Set a line of text so its letters exactly fill the box."""
+    if t.get("font", "narrow") not in FONTS:
+        sys.exit(f"font should be one of: {', '.join(FONTS)}")
+    family, weight, width, style = FONTS[t.get("font", "narrow")]
+    file = subprocess.run(["fc-match", "-f", "%{file}", f"{family}:style={style}"], capture_output=True, text=True).stdout
+    font = ImageFont.truetype(file, 1000)
+    a0, b0, a1, b1 = font.getbbox(t["text"], anchor="ls")
+    x0, y0, x1, y1 = (v * MM for v in t["box"])
+    lean = math.tan(math.radians(t.get("slant", 0))) * (y1 - y0)
+    kx, ky = (x1 - x0 - abs(lean)) / (a1 - a0), (y1 - y0) / (b1 - b0)
+    if kx <= 0 or ky <= 0:
+        sys.exit(f"The box is too small for the lettering: {json.dumps(t)}")
+    shear = -lean / (y1 - y0)
+    text = t["text"].replace("&", "&amp;").replace("<", "&lt;")
+    matrix = f"matrix(1,0,{shear:.4f},1,{x0 + max(0, -lean) - shear * y1:.2f},0) " \
+             f"translate(0,{y1 - b1 * ky:.2f}) scale({kx:.5f},{ky:.5f}) translate({-a0},0)"
+    common = f'font-family="{family}" font-weight="{weight}" font-stretch="{width}" font-size="1000" transform="{matrix}"'
+    out = ""
+    if t.get("outline"):
+        c, w = t["outline"]
+        out = f'<text {common} fill="{c}" stroke="{c}" stroke-width="{2 * w * MM / math.sqrt(kx * ky):.0f}" ' \
+              f'stroke-linejoin="round">{text}</text>'
+    return out + f'<text {common} fill="{t["colour"]}">{text}</text>'
 
 
 def footer(f, copyright, notice, background):
@@ -437,117 +581,123 @@ def footer(f, copyright, notice, background):
 
 
 def build(game):
+    """Build the art and report. Returns the list of things that must be fixed."""
     work = ROOT / "work" / game
     r = load(work)
     scan, s = straighten(open_scan(work / r["scan"]), r["disc"], r.get("rotate", 0))
     Image.fromarray(scan).save(work / "straight.png", compress_level=1)
     grid(scan, work / "grid.png")
-    bg = r["background"]
+    bg, edge = r["background"], r.get("edge", SAFE)
     rgb(bg)
-    flat = [x for x in r["art"] if x.get("mode", "flat") == "flat"]
-    photo = [x for x in r["art"] if x.get("mode") == "photo"]
-    yy, xx = np.mgrid[:N, :N]
+    yy, xx = np.mgrid[:N, :N] + .5
     rad = np.hypot(xx - MID, yy - MID) / MM
-    heal = union(r.get("heal", [])) | (rad > r.get("edge", 56))
-    busy = np.zeros((N, N), bool)
+    outside = rad > edge
+    area, heal = union(r["art"]), union(r.get("heal", [])) | (rad < PLASTIC)
+    fix, note = [], []
+
+    # Art that reaches the edge carries on to the rim.
+    k = np.minimum(1, (edge - .3) / np.maximum(rad, 1))
+    area = area[(MID + (yy - MID) * k).astype(int), (MID + (xx - MID) * k).astype(int)]
+    prints = list(dict.fromkeys(i["print"].lower() for i in r["inks"]))
+    inks = [dict(i, scan=[i["scan"]] if isinstance(i["scan"], str) else i["scan"],
+                 group=prints.index(i["print"].lower())) for i in r["inks"]]
+    ink_map = separate(scan, inks, s, r, heal, outside)
+    layers = {c: (ink_map == i) & area for i, c in enumerate(prints) if rgb(c) is not None and c != bg.lower()}
+    edges = {i["print"].lower(): i["outline"] for i in inks if i.get("outline")}
     o = [f'<rect width="{N}" height="{N}" fill="{bg}"/>']
-
-    if photo:
-        a = scan.astype(np.float32)
-        a = fill(a, heal)
-        m = union(photo)
-        busy |= m
-        g = r.get("descreen") or 1
-        a = ndi.gaussian_filter(ndi.median_filter(a, (3, 3, 1)), (g, g, 0))
-        a += .9 * (a - ndi.gaussian_filter(a, (2.2 * g, 2.2 * g, 0)))
-        lo, hi = np.percentile(a[m & ~heal & (rad > 23)].max(1), [.5, 99.5])
-        a = np.clip((a - lo) / max(hi - lo, 40), 0, 1) * 255
-        if r.get("lift"):
-            a = 255 - (255 - a) * (255 - rgb(r["lift"]).astype(np.float32)) / 255
-        ys, xs = np.where(m)
-        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-        buf = io.BytesIO()
-        Image.fromarray(a[y0:y1, x0:x1].round().astype(np.uint8)).save(buf, "JPEG", quality=93, subsampling=0)
-        clip = "".join(f'<path d="{shape_path(x)}" clip-rule="evenodd"/>' for x in photo)
-        o.append(f'<clipPath id="photo">{clip}</clipPath><g clip-path="url(#photo)"><image x="{x0}" y="{y0}" '
-                 f'width="{x1 - x0}" height="{y1 - y0}" href="data:image/jpeg;base64,'
-                 f'{base64.b64encode(buf.getvalue()).decode()}"/></g>')
-
-    if flat:
-        inks = [dict(i, scan=[i["scan"]] if isinstance(i["scan"], str) else i["scan"]) for i in r["inks"]]
-        area = union(flat)
-        lab_map = separate(scan, inks, s, r.get("descreen", 0), r.get("specks", .05), heal)
-        layers = {}
-        for i, ink in enumerate(inks):
-            if ink["print"].lower() != bg.lower():
-                rgb(ink["print"])
-                m = (lab_map == i) & area
-                layers[ink["print"]] = layers.get(ink["print"], False) | m
-        for colour, m in sorted(layers.items(), key=lambda x: -x[1].sum()):
-            if m.any():
-                busy |= m
-                o.append(f'<path fill="{colour}" stroke="{colour}" stroke-width=".7" fill-rule="evenodd" '
-                         f'd="{outline(m, s)}"/>')
-
+    for colour, m in sorted(layers.items(), key=lambda x: (x[0] in edges, -x[1].sum())):
+        if not m.any():
+            continue
+        path = outline(m, s)
+        if colour in edges:
+            c, w = edges[colour]
+            rgb(c)
+            o.append(f'<path fill="{c}" stroke="{c}" stroke-width="{2 * w * MM:.1f}" stroke-linejoin="round" '
+                     f'fill-rule="evenodd" d="{path}"/>')
+        o.append(f'<path fill="{colour}" stroke="{colour}" stroke-width=".7" fill-rule="evenodd" d="{path}"/>')
     for x in r.get("cover", []):
         o.append(f'<path fill="{x.get("fill", bg)}" fill-rule="evenodd" d="{shape_path(x)}"/>')
-        busy &= ~shape_mask(x)
     if r.get("hub"):
-        hub = {"circle": [60, 60, r["hub"]["r"]]}
-        o.append(f'<path fill="{r["hub"]["fill"]}" d="{shape_path(hub)}"/>')
-        busy &= ~shape_mask(hub)
+        o.append(f'<path fill="{r["hub"]["fill"]}" d="{shape_path({"circle": [60, 60, r["hub"]["r"]]})}"/>')
     for x in r.get("rings", []):
         o.append(f'<circle cx="{MID}" cy="{MID}" r="{x["r"] * MM:.1f}" fill="none" stroke="{x["colour"]}" '
                  f'stroke-width="{x["w"] * MM:.1f}"/>')
+    o += [lettering(t) for t in r.get("lettering", [])]
     if r.get("extra"):
         o.append(f'<g transform="scale({MM:.5f})">{r["extra"]}</g>')
 
-    warn = []
+    for x in r.get("heal", []):
+        share = (shape_mask(x) & (rad < edge)).sum() / (rad < edge).sum()
+        if share > .12:
+            fix.append(f"This heal area wipes {share:.0%} of the disc. Make it fit tightly around what you want "
+                       f"to remove: {json.dumps(x)}")
 
-    def place(name, box, colour, behind):
+    # Look at the art without the logos, to see what they would sit on.
+    write_svg(work / "disc.svg", o)
+    under, _ = sheet.render(work / "disc.svg")
+
+    def place(name, box, colour, plate):
         x0, y0, x1, y1 = box
         if max(math.hypot(x - 60, y - 60) for x in (x0, x1) for y in (y0, y1)) > SAFE:
-            warn.append(f"The {name} goes outside the safe zone. Move it in or make it smaller.")
-        if x0 < 60 + HOLE + 1 and x1 > 60 - HOLE - 1 and y0 < 60 + HOLE + 1 and y1 > 60 - HOLE - 1:
-            warn.append(f"The {name} runs into the centre hole.")
-        part = busy[max(0, int(y0 * MM)):int(y1 * MM), max(0, int(x0 * MM)):int(x1 * MM)]
-        if behind is None and part.size and part.mean() > .01:
-            warn.append(f"The {name} sits on top of art. Move it, or leave that art out.")
-        if contrast(colour, behind or bg) < 2.5:
-            warn.append(f"The {name} is hard to read against its background. Change its colour.")
+            fix.append(f"The {name} goes outside the safe zone (green circle). Move it in or make it smaller.")
+        dx, dy = max(x0 - 60, 60 - x1, 0), max(y0 - 60, 60 - y1, 0)
+        if math.hypot(dx, dy) < HOLE + 1:
+            fix.append(f"The {name} runs into the centre hole. Move it.")
+        part = under[max(0, int(y0 * MM)):int(y1 * MM), max(0, int(x0 * MM)):int(x1 * MM)].reshape(-1, 3).astype(float)
+        if not len(part):
+            return
+        behind = plate or hexa(np.median(part, 0))
+        if not plate and (np.abs(part - np.median(part, 0)).max(1) > 40).mean() > .015:
+            fix.append(f"The {name} sits on top of art, in the area x {x0:.0f} to {x1:.0f}, y {y0:.0f} to {y1:.0f}. "
+                       f"Move it to a plain area, or clear that area with heal or cover.")
+        if contrast(colour, behind) < 2.5:
+            fix.append(f"The {name} is hard to read: {colour} on {behind}. Change its colour.")
     c = r.get("cd_logo")
     if c:
         h = c["w"] * 213.33 / 434.67
         o.append(logo("compact-disc", (c["x"] - c["w"] / 2) * MM, (c["y"] - h / 2) * MM, c["w"] * MM, c["colour"]))
         place("CD logo", [c["x"] - c["w"] / 2, c["y"] - h / 2, c["x"] + c["w"] / 2, c["y"] + h / 2], c["colour"], None)
+    for t in r.get("lettering", []):
+        x0, y0, x1, y1 = t["box"]
+        if max(math.hypot(x - 60, y - 60) for x in (x0, x1) for y in (y0, y1)) > SAFE:
+            fix.append(f"The lettering {t['text']!r} goes outside the safe zone (green circle).")
     if not isinstance(r["port"], bool):
-        warn.append("Find out if the game had an official Dreamcast release, then set port to true or false.")
+        fix.append("Find out if the game had an official Dreamcast release, then set port to true or false.")
     if not r["copyright"]:
-        warn.append("Fill in the copyright line.")
-    svg, box = footer(r["footer"], r["copyright"], NOTES.get(r["port"], ["?"]), bg)
+        fix.append("Fill in the copyright line.")
+    f = r["footer"]
+    svg, box = footer(f, r["copyright"], NOTES.get(r["port"], ["?"]), bg)
+    if not f.get("plate"):      # the SEGA logo is filled with the colour behind it
+        x0, y0, x1, y1 = (max(0, int(v * MM)) for v in box)
+        svg, box = footer(f, r["copyright"], NOTES.get(r["port"], ["?"]),
+                          hexa(np.median(under[y0:y1, x0:x1].reshape(-1, 3), 0)))
     o.append(svg)
-    place("footer", box, r["footer"]["colour"], r["footer"].get("plate"))
+    place("footer", box, f["colour"], f.get("plate"))
 
-    q = HOLE * MM
-    (work / "disc.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" {MARK} width="120mm" height="120mm" viewBox="0 0 {N} {N}">'
-        f'<clipPath id="disc"><path clip-rule="evenodd" d="M0,{MID}a{MID},{MID} 0 1 0 {N},0a{MID},{MID} 0 1 0 -{N},0Z'
-        f'M{MID - q:.2f},{MID}a{q:.2f},{q:.2f} 0 1 0 {2 * q:.2f},0a{q:.2f},{q:.2f} 0 1 0 {-2 * q:.2f},0Z"/></clipPath>'
-        f'<g clip-path="url(#disc)">' + "\n".join(o) + "</g></svg>\n")
+    write_svg(work / "disc.svg", o)
     art, _ = sheet.render(work / "disc.svg")
     Image.fromarray(art).save(work / "disc.png", compress_level=1)
     pair(scan, art, work / "compare.png", 950)
-
-    on = (rad < 59) & (rad > HOLE + .5)
-    black = (art.max(2) < 50)[on].mean()
+    black = (art.max(2) < 60)[(rad < 59) & (rad > HOLE + .5)].mean()
     if black > .1:
-        warn.append(f"{black:.0%} of the disc is black. Use a deep colour instead, with print or lift.")
-    edge = busy & (rad > SAFE) & (rad < 59)
-    if edge.any():
-        warn.append("Art runs past the safe zone (green circle). Fine for pictures and backgrounds, "
-                    "not for lettering or logos.")
+        fix.append(f"{black:.0%} of the disc is black or nearly black. Print it in a deep but clearly coloured ink "
+                   f"that suits the game, like navy #1d2b6e, wine #6e1230 or forest #0e5a3a.")
+    if (np.abs(under[(rad > SAFE) & (rad < 59)].astype(float) - rgb(bg)).max(1) > 40).mean() > .01:
+        note.append("Art runs past the green circle. Fine for patterns and pictures, not for lettering.")
     print(f"Built work/{game}/disc.svg. Now look at work/{game}/compare.png.")
-    print("\n".join("CHECK: " + w for w in warn) or "All checks passed.")
+    print("\n".join([f"CHECK: {x}" for x in fix] + [f"NOTE: {x}" for x in note]))
+    if not fix:
+        print("All checks passed. The checks can't see everything, so look for leftovers and ragged shapes.")
+    return fix
+
+
+def write_svg(path, parts):
+    q = HOLE * MM
+    path.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" {MARK} width="120mm" height="120mm" viewBox="0 0 {N} {N}">'
+        f'<clipPath id="disc"><path clip-rule="evenodd" d="M0,{MID}a{MID},{MID} 0 1 0 {N},0a{MID},{MID} 0 1 0 -{N},0Z'
+        f'M{MID - q:.2f},{MID}a{q:.2f},{q:.2f} 0 1 0 {2 * q:.2f},0a{q:.2f},{q:.2f} 0 1 0 {-2 * q:.2f},0Z"/></clipPath>'
+        f'<g clip-path="url(#disc)">' + "\n".join(parts) + "</g></svg>\n")
 
 
 def pair(a, b, path, size):
@@ -567,6 +717,8 @@ def load(work):
     missing = [k for k in ("scan", "port", "copyright", "disc", "background", "inks", "art", "footer") if k not in r]
     if missing:
         sys.exit(f"recipe.json is missing: {', '.join(missing)}")
+    if any("mode" in x for x in r["art"]):
+        sys.exit("There are no modes. All art is redrawn in solid colours. Remove \"mode\" from art.")
     return r
 
 
@@ -591,7 +743,8 @@ def start(game, scan):
     print(f"Scan: {im.width} x {im.height} px, disc at {disc}, about {dpi:.0f} dpi.")
     if dpi < 150:
         print("That is low. Look for a bigger scan: under 150 dpi the art comes out rough.")
-    print("Colours:", *(f"  {c}  {k:.0%}" for c, k in found), sep="\n")
+    print("Colours, and a spot where you find each:",
+          *(f"  {c}  {k:4.0%}  at x {x}, y {y}" for c, k, x, y in found), sep="\n")
     if abs(tilt) >= .3:
         print(f"It may be tilted. If grid.png shows sloping lettering, try \"rotate\": {tilt}")
     path = work / "recipe.json"
@@ -605,19 +758,28 @@ def start(game, scan):
     except ValueError:
         name = str(Path(scan).resolve())
     recipe = {
-        "scan": name, "port": None, "copyright": "", "disc": disc, "edge": 56, "rotate": 0, "background": bg,
-        "inks": [{"scan": [c], "print": c} for c, _ in found],
-        "art": [{"circle": [60, 60, 56], "mode": "flat"}],
-        "heal": [], "cover": [], "hub": None, "rings": [],
+        "scan": name, "port": None, "copyright": "", "disc": disc, "edge": find_edge(a), "rotate": 0, "background": bg,
+        "inks": [{"scan": [c], "print": c} for c, *_ in found],
+        "art": [{"circle": [60, 60, 60]}], "small_text": 0.4,
+        "heal": [], "cover": [], "lettering": [], "hub": None, "rings": [],
         "cd_logo": {"x": 24, "y": 66, "w": 17, "colour": light},
         "footer": {"y": 92, "size": 1, "colour": light, "plate": None},
-        "extra": "", "descreen": 0, "specks": 0.05, "lift": None}
+        "extra": "", "descreen": print_dots(a), "specks": 0.05}
     text = json.dumps(recipe, indent=1, ensure_ascii=False)
     text = re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m.group(1)) + "]", text)
     text = re.sub(r"\{\s+((?:[^{}])*?)\s+\}", lambda m: "{" + re.sub(r"\s*\n\s*", " ", m.group(1)) + "}", text)
     json.loads(text)
     path.write_text(text + "\n")
     print(f"Wrote work/{game}/recipe.json. Look at work/{game}/grid.png, edit the recipe, then build.")
+
+
+def pick(game, x, y):
+    work = ROOT / "work" / game
+    if not (work / "straight.png").exists():
+        sys.exit("Run start first.")
+    px, py = round(x * MM), round(y * MM)
+    part = np.array(Image.open(work / "straight.png").crop((px - 6, py - 6, px + 7, py + 7))).reshape(-1, 3)
+    print(f"{hexa(np.median(part, 0))} at x {x:g}, y {y:g}")
 
 
 def zoom(game, x, y, size):
@@ -635,10 +797,8 @@ def finish(game):
     svg = folder / f"{game}-dreamcast-disc.svg"
     if svg.exists() and MARK not in svg.read_text()[:300]:
         sys.exit(f"{svg.relative_to(ROOT)} was made by hand, so it won't be overwritten. Use another name.")
-    r = load(work)
-    if not isinstance(r["port"], bool) or not r["copyright"]:
-        sys.exit("Set port and copyright in recipe.json first. The note at the bottom depends on them.")
-    build(game)
+    if build(game):
+        sys.exit("Not saved. Fix the CHECK lines first.")
     folder.mkdir(exist_ok=True)
     svg.write_text((work / "disc.svg").read_text())
     art, _ = sheet.render(svg)
@@ -657,20 +817,21 @@ def finish(game):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="start | build | zoom | finish")
-    for name in ("start", "build", "zoom", "finish"):
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="start | pick | build | zoom | finish")
+    for name in ("start", "pick", "build", "zoom", "finish"):
         p = sub.add_parser(name)
         p.add_argument("game")
         if name == "start":
             p.add_argument("scan", nargs="?", type=Path)
-        if name == "zoom":
-            for k in ("x", "y", "size"):
-                p.add_argument(k, type=float)
+        for k in {"zoom": ("x", "y", "size"), "pick": ("x", "y")}.get(name, ()):
+            p.add_argument(k, type=float)
     a = ap.parse_args()
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.game):
         sys.exit("GAME should look like my-game: lower case letters, numbers and dashes.")
     if a.cmd == "start":
         start(a.game, a.scan)
+    elif a.cmd == "pick":
+        pick(a.game, a.x, a.y)
     elif a.cmd == "build":
         build(a.game)
     elif a.cmd == "zoom":

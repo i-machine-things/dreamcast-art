@@ -46,7 +46,13 @@ def run(game, model, effort):
     logs = ROOT / "work" / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", game.lower()).strip("-")
-    log = logs / f"{time.strftime('%Y-%m-%d-%H%M%S')}-{slug}.jsonl"
+    now = time.strftime("%Y-%m-%d-%H%M%S")
+    log = logs / f"{now}-{slug}.jsonl"
+    # Start fresh: move any earlier attempt out of the way.
+    for old in [ROOT / "work" / slug, *(ROOT / "work").glob(f"{slug}-disc-*")]:
+        if old.is_dir():
+            (ROOT / "work" / "old").mkdir(exist_ok=True)
+            old.rename(ROOT / "work" / "old" / f"{old.name}-{now}")
     before, began, result = outputs(), time.time(), None
     print(f"\n=== {game} ({model}, {effort} effort) ===")
     cmd = ["claude", "-p", f"Make the disc art for this game: {game}", "--agent", "disc-artist",

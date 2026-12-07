@@ -56,7 +56,7 @@ Run this from this folder, with the name of the game in quotes:
 ./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
 ```
 
-A small, cheap model (Haiku 5.5 on low effort) finds a scan, cleans it up and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+A small, cheap model (Haiku 5.5 on low effort) finds a scan, redraws it in clean solid colours and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
 
 Not good enough? Let it think harder with `--effort medium`, or use a bigger model with `--model sonnet`.
 
@@ -97,4 +97,4 @@ If a ring has to sit closer to the edge than 112 mm, add `data-label-scale="0.96
 
 ## Fonts
 
-The SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP. Without them, the text will look different and so will any sheet made from the SVG.
+The SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP. Titles set by the agent can also use Noto Sans Condensed Black and DejaVu Sans. Without them, the text will look different and so will any sheet made from the SVG.
