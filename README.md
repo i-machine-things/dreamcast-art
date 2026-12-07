@@ -16,4 +16,6 @@ Each folder has:
 
 SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP.
 
+[template](template) has the label sheet layout with dimensions, for making new ones.
+
 `Avery8960-GlossyFull-FaceCDLabels.pdf` is the reference sheet from Avery's online editor.
