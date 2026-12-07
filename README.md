@@ -1,22 +1,19 @@
 # dreamcast-art
 
-Disc art for Dreamcast ports.
+Disc art for Dreamcast games and ports, one folder per game.
 
-## Sonic CD
+Each folder has:
 
-- `sonic-cd-dreamcast-disc-600dpi.png`: print this one. 120 mm at 600 dpi, transparent hub and corners, art starts at 40 mm.
-- `sonic-cd-dreamcast-disc.svg`: editable version. Text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP.
+- `*-disc-600dpi.png`: the disc art to print. 120 mm at 600 dpi, transparent hub and corners.
+- `*-disc.svg`: editable version.
+- `*-avery-8960.pdf`: ready-to-print label sheet. US Letter, two labels per sheet. Print at 100% / actual size.
 
-## Jet Grind Radio
+| Folder | Notes |
+|---|---|
+| [sonic-cd](sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
+| [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version for glossy labels. |
+| [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2. No black ink areas. |
 
-- `jet-grind-radio-dreamcast-disc-600dpi.png`: print this one. 120 mm at 600 dpi, transparent corners, art runs in to the 15 mm centre hole.
-- `jet-grind-radio-dreamcast-disc.svg`: editable version, all vector. Text uses Nimbus Sans Narrow.
-- `jet-grind-radio-purple-*`: low-black version for glossy labels, purple background.
+SVG text uses Lato, Nimbus Sans, Nimbus Sans Narrow and Noto Sans CJK JP.
 
-## Skies of Arcadia
-
-- `skies-of-arcadia-disc-1-*` and `skies-of-arcadia-disc-2-*`: 120 mm at 600 dpi PNGs and all-vector SVGs. No black ink areas. Text uses Nimbus Sans Narrow.
-
-## Label sheets
-
-`*-avery-8960.pdf`: US Letter, two labels per sheet. Print at 100% / actual size.
+`Avery8960-GlossyFull-FaceCDLabels.pdf` is the reference sheet from Avery's online editor.
