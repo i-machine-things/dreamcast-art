@@ -8,6 +8,7 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 | [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version. |
 | [skies-of-arcadia](skies-of-arcadia) | Two-disc set. No black areas. |
 | [mortal-kombat-gold](mortal-kombat-gold) | `dragon` version: the red dragon on solid gold. Also Kung Lao, Kitana and Baraka in gold tones. No black in either. |
+| [cool-boarders-burrrn](cool-boarders-burrrn) | Japanese disc: snow-capped title and the rider, redrawn in blues on near-white. No black. |
 | `sheets` | Label sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
 
