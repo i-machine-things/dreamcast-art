@@ -53,11 +53,14 @@ Run these from this folder:
 ./make-sheet.py                            # list the discs
 ./make-sheet.py sonic-cd jet-grind-radio   # first disc goes on top
 ./make-sheet.py jet-grind-radio-purple     # two copies of one disc
+./make-sheet.py skies-of-arcadia           # both discs of a set
 ```
+
+It always draws from the SVGs. The PDF and PNG in a game's folder don't update by themselves, so after editing an SVG, make a new sheet.
 
 The PDF is saved in `sheets/`. Add `-o name.pdf` to save it somewhere else.
 
-A two-disc set such as `skies-of-arcadia` already has its own sheet, so the script refuses the set name. To reprint one disc, name it: `skies-of-arcadia-disc-2`.
+To use one disc of a set, name it: `skies-of-arcadia-disc-2`.
 
 Needs Firefox, `python3-numpy` and `python3-pil`.
 

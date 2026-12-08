@@ -4,8 +4,10 @@
     ./make-sheet.py                              list the discs
     ./make-sheet.py sonic-cd jet-grind-radio     one of each
     ./make-sheet.py sonic-cd                     two copies
+    ./make-sheet.py skies-of-arcadia             both discs of a two-disc set
     ./make-sheet.py a.svg b.svg -o out.pdf       any 120 mm disc SVGs
 
+Always drawn fresh from the disc SVGs, so it includes any edits made to them.
 The first disc goes on top. Sheets are saved in sheets/ unless -o is given.
 Needs Firefox, python3-numpy and python3-pil.
 """
@@ -37,6 +39,11 @@ def discs():
     return {p.name[: -len(SUFFIX)]: p for p in sorted(ROOT.glob("*/*" + SUFFIX))}
 
 
+def parts(name):
+    """The discs of a multi-disc set."""
+    return [n for n in discs() if n.startswith(name.rstrip("/") + "-disc-")]
+
+
 def find(name):
     """Turn a disc name or SVG path into a path."""
     known = discs()
@@ -48,11 +55,8 @@ def find(name):
         if path.is_file():
             return path.name.removesuffix(SUFFIX).removesuffix(".svg"), path
         sys.exit(f"No such file: {name}")
-    parts = [n for n in known if n.startswith(name + "-disc-")]
-    if parts:
-        sys.exit(f"{name} is a multi-disc set that already shares a sheet: "
-                 f"{name}/{name}-avery-8960.pdf\n"
-                 f"To use just one of its discs, name it: {', '.join(parts)}")
+    if parts(name):
+        sys.exit(f"{name} has more than one disc. Pick from: {', '.join(parts(name))}")
     sys.exit(f"Unknown disc: {name}\nAvailable: {', '.join(known)}")
 
 
@@ -162,6 +166,8 @@ def main():
     if len(args.disc) > 2:
         ap.error("a sheet holds two discs")
 
+    if len(args.disc) == 1 and len(parts(args.disc[0])) == 2:
+        args.disc = parts(args.disc[0])
     picks = [find(d) for d in args.disc]
     if len(picks) == 1:
         picks *= 2
