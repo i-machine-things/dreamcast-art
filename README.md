@@ -6,12 +6,12 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 |---|---|
 | [sonic-cd](sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
 | [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version. |
-| [skies-of-arcadia](skies-of-arcadia) | Disc 1 and Disc 2 on one sheet. No black areas. |
+| [skies-of-arcadia](skies-of-arcadia) | Two-disc set. No black areas. |
 | [mortal-kombat-gold](mortal-kombat-gold) | `dragon` version: the red dragon on solid gold. Also Kung Lao, Kitana and Baraka in gold tones. No black in either. |
 | `sheets` | Label sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
 
-Each game folder has the art as `*-dreamcast-disc.svg`. `make-sheet.py` makes the label sheets from it. The PDFs and PNGs in the older folders are not updated any more.
+Each game folder has the art as `*-dreamcast-disc.svg`. To print, always [make the sheet yourself](#make-a-label-sheet) with `make-sheet.py`. Don't print the PDFs in the older game folders: they are not updated any more.
 
 ## Print and apply a label
 
@@ -19,7 +19,7 @@ For the Xerox Phaser 6022, a colour laser printer.
 
 1. **Check the label pack.** It has to say it works in laser printers. Labels made only for inkjets can damage the printer, and toner won't stick to them.
 2. **Burn and test the disc first.** A label can't be moved or peeled off safely.
-3. **Make the sheet** with `make-sheet.py` (see below).
+3. **[Make the sheet](#make-a-label-sheet)** with `make-sheet.py`.
 4. **Test on plain paper.** Print at 100%, then hold the print behind a label sheet against a light. The colour should run past every label edge by about the same amount. If the size looks wrong, print `template/avery-8960-template.pdf` and measure the 50 mm bar.
 5. **Load the label sheet** face up in the tray, with all other paper taken out.
    - Only use whole sheets. Never print on a sheet with a label missing or lifting: it can damage the printer.
@@ -31,7 +31,7 @@ For the Xerox Phaser 6022, a colour laser printer.
    Or from a terminal:
 
    ```
-   lp -d Xerox_Phaser_6022 -o media=Letter -o MediaType=Labels -o print-scaling=none sheet.pdf
+   lp -d Xerox_Phaser_6022 -o media=Letter -o MediaType=Labels -o print-scaling=none sheets/NAME.pdf
    ```
 
 7. **Let it cool for a minute, then rub a dark corner with your thumb.** If toner comes off, turn up the heat for labels on the printer: Menu > Admin Menu > Maintenance Menu > Adjust Fusing Unit > Labels. Go up one step at a time. If the toner looks blistered or blotchy, go down.
@@ -68,6 +68,8 @@ Run this from this folder, with the name of the game in quotes:
 ```
 
 An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the disc SVG in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+
+It doesn't make label sheets. When you're happy with the art, [make the sheet](#make-a-label-sheet) with `make-sheet.py`.
 
 It picks one of three ways to make the art:
 
