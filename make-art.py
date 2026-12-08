@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Have an AI agent make the disc art for a game.
 
+    ./make-art.py                                       open a window to start it from
     ./make-art.py "Crazy Taxi"
     ./make-art.py "Crazy Taxi" "Crazy Taxi 2"           one after the other
     ./make-art.py --model haiku --effort low "Crazy Taxi"     cheaper, rougher
@@ -16,13 +17,19 @@ README.md. It can't commit or push. The full log of each run is saved in work/lo
 """
 import argparse
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+MODELS = {"Opus 5.5": "claude-opus-5-5", "Fable 5.2": "claude-fable-5-2", "Sonnet 5.5": "claude-sonnet-5-5",
+          "Haiku 5.5": "claude-haiku-5-5"}
+EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+MODEL, EFFORT = "claude-opus-5-5", "high"     # used unless you say otherwise
 ALLOWED = [
     f"Read(/{ROOT}/**)", "WebSearch", "WebFetch",
     f"Edit(/{ROOT}/work/**)", f"Edit(/{ROOT}/README.md)",
@@ -43,7 +50,7 @@ def describe(tool, args):
 
 def status(text=""):
     """A line that keeps replacing itself, so you can see it's alive during long silences."""
-    if sys.stdout.isatty():
+    if sys.stdout.isatty() or os.environ.get("MAKE_ART_STATUS"):     # set by the window
         print(f"\r\033[K{text}", end="", flush=True)
 
 
@@ -98,6 +105,9 @@ def run(game, model, effort):
         p.terminate()
         p.wait()
         sys.exit("\nStopped.")
+    finally:
+        if p.poll() is None:
+            p.terminate()     # never leave the agent running by itself
 
     made = [f for f, t in outputs().items() if before.get(f) != t]
     ok = bool(result) and not result.get("is_error") and bool(made)
@@ -112,11 +122,18 @@ def run(game, model, effort):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("game", nargs="+", help="name of the game, in quotes")
-    # Models: claude-opus-5-5, claude-fable-5-2, claude-sonnet-5-5, claude-haiku-5-5
-    ap.add_argument("--model", default="claude-opus-5-5")
-    ap.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("game", nargs="*", help="name of the game, in quotes")
+    ap.add_argument("--model", default=MODEL, help=", ".join(MODELS.values()))
+    ap.add_argument("--effort", default=EFFORT, choices=EFFORTS)
     a = ap.parse_args()
+    if not a.game:
+        sys.path.insert(0, str(ROOT / "tools"))
+        try:
+            import window
+        except ImportError as e:
+            sys.exit(f"Can't open the window ({e}). Install it with: sudo apt install python3-pyside6.qtwidgets")
+        sys.exit(window.run(tab=1))
+    signal.signal(signal.SIGTERM, signal.default_int_handler)     # stop the agent too, like Ctrl+C
     done = [run(g, a.model, a.effort) for g in a.game]
     sys.exit(0 if all(done) else 1)
 

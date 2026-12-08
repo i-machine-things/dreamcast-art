@@ -41,10 +41,16 @@ Keep unused sheets flat in their closed pack. Damp labels print badly and jam.
 
 ## Make a label sheet
 
-Run these from this folder:
+Run `./make-sheet.py` to open the window:
+
+1. Click a disc. It goes on both labels.
+2. For a mixed sheet, click a second disc. It goes on the label with the ring around it. Click a label to move the ring, or drag a disc straight onto a label.
+3. Click **Make sheet**. The PDF opens when it's ready.
+
+Or skip the window:
 
 ```
-./make-sheet.py                            # list the discs
+./make-sheet.py --list                     # list the discs
 ./make-sheet.py sonic-cd jet-grind-radio   # first disc goes on top
 ./make-sheet.py jet-grind-radio-purple     # two copies of one disc
 ./make-sheet.py skies-of-arcadia           # both discs of a set
@@ -56,18 +62,20 @@ The PDF is saved in `sheets/`. Add `-o name.pdf` to save it somewhere else.
 
 To use one disc of a set, name it: `skies-of-arcadia-disc-2`.
 
-Needs Firefox, `python3-numpy` and `python3-pil`.
+Needs Firefox, `python3-numpy` and `python3-pil`. The window also needs `python3-pyside6.qtwidgets`.
 
 ## Have an agent make the art
 
-Run this from this folder, with the name of the game in quotes:
+Run `./make-art.py`, or open the **New art** tab in the window. Type the name of the game and click **Make art**. You see the art next to the scan while the agent works on it. The finished disc shows up in the **Label sheet** tab.
+
+Or skip the window, with the name of the game in quotes:
 
 ```
 ./make-art.py "Crazy Taxi"
 ./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
 ```
 
-An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the disc SVG in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the disc SVG in the game's folder. You see each step as it happens. Click **Stop** or press Ctrl+C to stop it.
 
 It doesn't make label sheets. When you're happy with the art, [make the sheet](#make-a-label-sheet) with `make-sheet.py`.
 
@@ -77,7 +85,7 @@ It picks one of three ways to make the art:
 - **Photo:** painted pictures, 3D characters and faces are kept from the scan and cleaned up, like the Sonic CD panels. Everything around them is redrawn.
 - **Simplified:** if the art can't be recreated well, it makes a simpler disc in the same spirit, like the Mortal Kombat Gold dragon.
 
-To use less of your plan, pick a smaller model: `--model haiku --effort low`.
+To use less of your plan, pick a smaller model and less effort in the window, or add `--model haiku --effort low`.
 
 It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. It can't commit or push, so check the result first.
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Put two discs on one Avery 8960 label sheet.
 
-    ./make-sheet.py                              list the discs
+    ./make-sheet.py                              open a window to pick the discs
+    ./make-sheet.py --list                       list the discs
     ./make-sheet.py sonic-cd jet-grind-radio     one of each
     ./make-sheet.py sonic-cd                     two copies
     ./make-sheet.py skies-of-arcadia             both discs of a two-disc set
@@ -9,13 +10,14 @@
 
 Always drawn fresh from the disc SVGs, so it includes any edits made to them.
 The first disc goes on top. Sheets are saved in sheets/ unless -o is given.
-Needs Firefox, python3-numpy and python3-pil.
+Needs Firefox, python3-numpy and python3-pil. The window also needs python3-pyside6.qtwidgets.
 """
 import argparse
 import re
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
 
@@ -62,6 +64,10 @@ def find(name):
 
 def render(svg):
     """Render a disc SVG with Firefox. Returns the pixels and the art scale."""
+    try:
+        ET.parse(svg)
+    except ET.ParseError as e:
+        sys.exit(f"{svg.name} is broken: {e}")
     with svg.open(encoding="utf-8") as f:
         head = f.read(2000)
     # Art with a ring close to the disc edge asks to be pulled in a little.
@@ -155,24 +161,11 @@ def write_pdf(path, page):
     path.write_bytes(pdf)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("disc", nargs="*", help="disc name or SVG file (one or two)")
-    ap.add_argument("-o", "--output", type=Path, help="PDF to write")
-    args = ap.parse_args()
-    if not args.disc:
-        print("Discs:", *discs(), sep="\n  ")
-        return
-    if len(args.disc) > 2:
-        ap.error("a sheet holds two discs")
-
-    if len(args.disc) == 1 and len(parts(args.disc[0])) == 2:
-        args.disc = parts(args.disc[0])
-    picks = [find(d) for d in args.disc]
+def make(picks, out=None):
+    """Make the sheet from one or two (name, SVG) picks. Returns the path of the PDF."""
     if len(picks) == 1:
-        picks *= 2
-    out = args.output or ROOT / "sheets" / f"{picks[0][0]}+{picks[1][0]}-avery-8960.pdf"
-
+        picks = picks * 2
+    out = out or ROOT / "sheets" / f"{picks[0][0]}+{picks[1][0]}-avery-8960.pdf"
     page = np.full((PAGE_H, PAGE_W, 3), 255, np.uint8)
     rendered = {}
     for (name, svg), (cx, cy) in zip(picks, CENTRES):
@@ -182,6 +175,32 @@ def main():
         place(page, *rendered[svg], cx, cy)
     write_pdf(out, page)
     print(f"Saved {out}")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("disc", nargs="*", help="disc name or SVG file (one or two)")
+    ap.add_argument("-o", "--output", type=Path, help="PDF to write")
+    ap.add_argument("--list", action="store_true", help="list the discs")
+    args = ap.parse_args()
+    if args.list:
+        print("Discs:", *discs(), sep="\n  ")
+        return
+    if not args.disc:
+        if args.output:
+            ap.error("name the discs to use with -o")
+        sys.path.insert(0, str(ROOT / "tools"))
+        try:
+            import window
+        except ImportError as e:
+            sys.exit(f"Can't open the window ({e}). Install it with: sudo apt install python3-pyside6.qtwidgets")
+        sys.exit(window.run())
+    if len(args.disc) > 2:
+        ap.error("a sheet holds two discs")
+    if len(args.disc) == 1 and len(parts(args.disc[0])) == 2:
+        args.disc = parts(args.disc[0])
+    make([find(d) for d in args.disc], args.output)
 
 
 if __name__ == "__main__":
