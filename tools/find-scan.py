@@ -8,6 +8,9 @@ For pictures elsewhere on the web:
 
     tools/find-scan.py --url ADDRESS my-game       a picture: save it as work/my-game/scan.*
                                                    a web page: list the pictures on it
+    tools/find-scan.py --url ADDRESS my-game --as emblem
+                                                   save it as work/my-game/emblem.* instead, to use
+                                                   as a logo or picture in the recipe. SVG works too.
 
 Only images are listed or downloaded, never games.
 """
@@ -19,6 +22,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -29,6 +33,8 @@ API = "https://archive.org"
 IMAGE = re.compile(r"\.(png|jpe?g|tiff?|webp)$", re.I)
 DISC = re.compile(r"dis[ck]|label|gd-?rom|(?<![a-z])cd(?![a-z])", re.I)
 SKIP = re.compile(r"_thumb|__ia|spine|matrix|data.?side|dis[ck][ _-]*back", re.I)
+NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+TAKEN = {"scan", "straight", "grid", "compare", "zoom", "disc", "photo", "recipe"}     # files of make-disc.py
 OTHER = re.compile(r"playstation|\bps[123x]\b|xbox|game ?cube|\bgcn?\b|\bpsp\b|\bwii\b|\bpc\b|saturn|\bps2", re.I)
 
 
@@ -75,28 +81,39 @@ def search(title):
     return sorted(found, key=rank, reverse=True)[:30]
 
 
-def save(data, game):
-    """Check that it really is a picture, then save it as the game's scan."""
-    try:
-        im = Image.open(io.BytesIO(data))
-        im.verify()
-    except Exception:
-        sys.exit("That isn't a picture.")
-    ext = {"JPEG": ".jpg", "PNG": ".png", "TIFF": ".tif", "WEBP": ".webp"}.get(im.format)
-    if not ext:
-        sys.exit(f"Can't use {im.format} pictures. Find a JPEG or PNG.")
-    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", game):
-        sys.exit("The game should look like my-game: lower case letters, numbers and dashes.")
+def save(data, game, name="scan"):
+    """Check that it really is a picture, then save it in the game's work folder."""
+    if not NAME.fullmatch(game) or not NAME.fullmatch(name):
+        sys.exit("Names should look like my-game: lower case letters, numbers and dashes.")
+    if name in TAKEN - {"scan"}:
+        sys.exit(f"{name} is already used for something else. Pick another name.")
+    if name != "scan" and b"<svg" in data[:5000]:
+        try:
+            if not ET.fromstring(data).tag.endswith("svg"):
+                raise ValueError
+        except (ET.ParseError, ValueError):
+            sys.exit("That SVG is broken. Look for another one, or a PNG.")
+        ext, size = ".svg", "a drawing that stays sharp at any size"
+    else:
+        try:
+            im = Image.open(io.BytesIO(data))
+            im.verify()
+        except Exception:
+            sys.exit("That isn't a picture." if b"<svg" not in data[:5000] else "A scan can't be an SVG. Add --as.")
+        ext = {"JPEG": ".jpg", "PNG": ".png", "TIFF": ".tif", "WEBP": ".webp"}.get(im.format)
+        if not ext:
+            sys.exit(f"Can't use {im.format} pictures. Find a JPEG or PNG.")
+        size = f"{im.width} x {im.height} pixels"
     folder = WORK / game
     folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob("scan.*"):
+    for old in folder.glob(f"{name}.*"):
         old.unlink()
-    out = folder / f"scan{ext}"
+    out = folder / f"{name}{ext}"
     out.write_bytes(data)
-    print(f"Saved {out.relative_to(WORK.parent)}, {im.width} x {im.height} pixels")
+    print(f"Saved {out.relative_to(WORK.parent)}, {size}")
 
 
-def from_web(url, game):
+def from_web(url, game, name):
     if not url.startswith(("http://", "https://")):
         sys.exit("The address should start with http:// or https://")
     try:
@@ -105,10 +122,12 @@ def from_web(url, game):
     except Exception as e:
         sys.exit(f"Couldn't open it: {e}")
     if kind != "text/html":
-        save(data, game)
+        save(data, game, name)
         return
     text = html.unescape(data.decode("utf-8", "replace"))
-    found = re.findall(r"""["'(\s,]([^"'()\s,<>]+\.(?:jpe?g|png|webp|tiff?)(?:\?[^"'()\s,<>]*)?)""", text, re.I)
+    found = re.findall(r"""["'(\s,]([^"'()\s,<>]+\.(?:jpe?g|png|webp|tiff?|svg)(?:\?[^"'()\s,<>]*)?)""", text, re.I)
+    if name == "scan":
+        found = [f for f in found if not re.search(r"\.svg(\?|$)", f, re.I)]
     links = list(dict.fromkeys(urllib.parse.urljoin(url, f.replace("\\/", "/")) for f in found))
     links.sort(key=lambda u: not DISC.search(u.rsplit("/", 1)[-1]))
     print("\n".join(["That's a web page. Pictures on it:"] + links[:40]) if links else "No pictures on that page.")
@@ -119,9 +138,10 @@ def main():
     ap.add_argument("title", nargs="?")
     ap.add_argument("--get", nargs=2, metavar=("NUMBER", "GAME"))
     ap.add_argument("--url", nargs=2, metavar=("ADDRESS", "GAME"))
+    ap.add_argument("--as", metavar="NAME", dest="name", default="scan")
     a = ap.parse_args()
     if a.url:
-        from_web(*a.url)
+        from_web(*a.url, a.name)
         return
     if not a.title:
         ap.error("give the name of the game")

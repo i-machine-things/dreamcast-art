@@ -70,7 +70,13 @@ Run this from this folder, with the name of the game in quotes:
 ./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
 ```
 
-An AI agent (Opus 5.5 on high effort) finds a scan, redraws it in clean solid colours and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the SVG, PNG and label PDF in the game's folder. You see each step as it happens. Press Ctrl+C to stop it.
+
+It picks one of three ways to make the art:
+
+- **Solid colours:** logos, lettering and cartoon art are redrawn as clean shapes.
+- **Photo:** painted pictures, 3D characters and faces are kept from the scan and cleaned up, like the Sonic CD panels. Everything around them is redrawn.
+- **Simplified:** if the art can't be recreated well, it makes a simpler disc in the same spirit, like the Mortal Kombat Gold dragon.
 
 To use less of your plan, pick a smaller model: `--model haiku --effort low`.
 
