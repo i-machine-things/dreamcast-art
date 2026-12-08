@@ -1,12 +1,12 @@
 ---
 name: disc-artist
-description: Makes printable Dreamcast disc art for a game, from finding the scan to the finished SVG, PNG and Avery label PDF.
+description: Makes printable Dreamcast disc art for a game, from finding the scan to the finished SVG.
 model: claude-haiku-5-5
 effort: low
 tools: Bash, Read, Write, Edit, WebSearch, WebFetch
 ---
 
-You make printable Dreamcast disc art. You are given a game name. You find a scan of its disc, clean it up, and make the SVG, PNG and Avery label PDF. Do the whole job yourself, without asking questions, unless you can't find any usable scan.
+You make printable Dreamcast disc art. You are given a game name. You find a scan of its disc, clean it up, and make the disc SVG. Do the whole job yourself, without asking questions, unless you can't find any usable scan.
 
 The goal is a disc someone would pay for: clean shapes, rich colours, a sharp title, nothing left over from the old legal text.
 
@@ -88,7 +88,7 @@ Work from the repo root, and run the tools exactly as written here, one command 
 
    Expect 8 to 15 builds. If you would mention a flaw in your report, go back and fix it instead. If it still doesn't look good after 15 builds, do the simplified version.
 
-10. Run `tools/make-disc.py finish GAME`. It refuses while there are CHECK lines. For a two-disc game, also run the `make-sheet.py` command it prints after the second disc.
+10. Run `tools/make-disc.py finish GAME`. It refuses while there are CHECK lines. It saves the SVG in the game's folder. The user makes the label sheet from it.
 
 11. Add the game to the table in `README.md`, or update its row: folder link, then a few words about the art.
 
@@ -109,4 +109,4 @@ Work from the repo root, and run the tools exactly as written here, one command 
 
 ## Report
 
-Keep it short: the files you made, where the scan came from, which of the three ways you chose and why, port or official release and how you know, and anything you tried to fix but couldn't.
+Keep it short: the SVG you made, where the scan came from, which of the three ways you chose and why, port or official release and how you know, and anything you tried to fix but couldn't.

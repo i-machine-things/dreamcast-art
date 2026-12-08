@@ -7,8 +7,8 @@
 
 It uses Opus 5.5 on high effort unless you say otherwise.
 
-The agent finds a scan, cleans it up and makes the SVG, PNG and label PDF in the game's
-folder. You see each step as it happens. Press Ctrl+C to stop it.
+The agent finds a scan, cleans it up and makes the disc SVG in the game's folder. You see
+each step as it happens. Press Ctrl+C to stop it. To print it, use make-sheet.py.
 
 Its instructions are in .claude/agents/disc-artist.md. It runs without asking for approval,
 but it can only use the art tools, search the web, read this repo, and edit work/ and
@@ -26,13 +26,12 @@ ROOT = Path(__file__).resolve().parent
 ALLOWED = [
     f"Read(/{ROOT}/**)", "WebSearch", "WebFetch",
     f"Edit(/{ROOT}/work/**)", f"Edit(/{ROOT}/README.md)",
-    "Bash(tools/find-scan.py *)", "Bash(tools/make-disc.py *)", "Bash(./make-sheet.py *)",
+    "Bash(tools/find-scan.py *)", "Bash(tools/make-disc.py *)",
 ]
 
 
 def outputs():
-    return {p: p.stat().st_mtime for p in ROOT.glob("*/*-dreamcast-disc*") if p.parent.name != "work"} | \
-           {p: p.stat().st_mtime for p in ROOT.glob("*/*-avery-8960.pdf") if p.parent.name != "sheets"}
+    return {p: p.stat().st_mtime for p in ROOT.glob("*/*-dreamcast-disc.svg")}
 
 
 def describe(tool, args):

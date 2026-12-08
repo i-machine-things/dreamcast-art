@@ -5,8 +5,8 @@
     tools/make-disc.py pick GAME X Y        show the colour of the scan at a spot
     tools/make-disc.py build GAME           build the art from the recipe and check it
     tools/make-disc.py zoom GAME X Y SIZE   close-up of a SIZE mm square, X Y is its top left corner
-    tools/make-disc.py finish GAME          build, then save the SVG, PNG and Avery PDF in the game's
-                                            folder. Refuses while there are CHECK lines.
+    tools/make-disc.py finish GAME          build, then save the SVG in the game's folder.
+                                            Refuses while there are CHECK lines.
 
 GAME is the folder name, like my-game. For one disc of a set use my-game-disc-1.
 SCAN defaults to work/GAME/scan.*. Until "finish", everything stays in work/GAME/:
@@ -1164,24 +1164,14 @@ def zoom(game, x, y, size):
 def finish(game):
     work, folder = ROOT / "work" / game, ROOT / game.split("-disc-")[0]
     svg = folder / f"{game}-dreamcast-disc.svg"
-    if svg.exists() and MARK not in svg.read_text()[:300]:
-        sys.exit(f"{svg.relative_to(ROOT)} was made by hand, so it won't be overwritten. Use another name.")
+    old = svg.read_text()[:3000] if svg.exists() else MARK
+    if MARK not in old[:300] or "inkscape:version" in old:
+        sys.exit(f"{svg.relative_to(ROOT)} was made or edited by hand, so it won't be overwritten. Use another name.")
     if build(game):
         sys.exit("Not saved. Fix the CHECK lines first.")
     folder.mkdir(exist_ok=True)
     svg.write_text((work / "disc.svg").read_text())
-    art, _ = sheet.render(svg)
-    yy, xx = np.mgrid[:N, :N] + .5
-    rad = np.hypot(xx - MID, yy - MID)
-    alpha = np.clip(MID - rad, 0, 1) * np.clip(rad - HOLE * MM - .5, 0, 1)
-    png = folder / f"{game}-dreamcast-disc-600dpi.png"
-    Image.fromarray(np.dstack([art, (alpha * 255).round().astype(np.uint8)])).save(png, dpi=(600, 600), optimize=True)
-    print(f"Saved {svg.relative_to(ROOT)}\nSaved {png.relative_to(ROOT)}")
-    if "-disc-" in game:
-        base = folder.name
-        print(f"When both discs are done: ./make-sheet.py {base}-disc-1 {base}-disc-2 -o {base}/{base}-avery-8960.pdf")
-        return
-    subprocess.run([sys.executable, ROOT / "make-sheet.py", game, "-o", folder / f"{game}-avery-8960.pdf"], check=True)
+    print(f"Saved {svg.relative_to(ROOT)}")
 
 
 def main():
