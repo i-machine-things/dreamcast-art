@@ -54,6 +54,41 @@ def status(text=""):
         print(f"\r\033[K{text}", end="", flush=True)
 
 
+def reset_work(slug, now):
+    """Start fresh: move any earlier attempt for this game out of the way."""
+    for old in [ROOT / "work" / slug, *(ROOT / "work").glob(f"{slug}-disc-*")]:
+        if old.is_dir():
+            (ROOT / "work" / "old").mkdir(exist_ok=True)
+            old.rename(ROOT / "work" / "old" / f"{old.name}-{now}")
+
+
+def stream(p, log):
+    """Print the agent's progress as it runs, and return its final result message."""
+    result = None
+    with log.open("w") as f:
+        for line in p.stdout:
+            f.write(line)
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                print(line.rstrip())
+                continue
+            if msg.get("subtype") == "thinking_tokens":
+                status(f"  Thinking... {msg.get('estimated_tokens', 0):,} tokens")
+            elif msg.get("type") == "assistant":
+                status()
+                for part in msg["message"]["content"]:
+                    if part["type"] == "text" and part["text"].strip():
+                        print(part["text"].strip(), flush=True)
+                    elif part["type"] == "tool_use":
+                        print(describe(part["name"], part["input"]), flush=True)
+                        status("  Working...")
+            elif msg.get("type") == "result":
+                status()
+                result = msg
+    return result
+
+
 def run(game, model, effort):
     """Returns True if the agent finished and made new files."""
     logs = ROOT / "work" / "logs"
@@ -61,12 +96,9 @@ def run(game, model, effort):
     slug = re.sub(r"[^a-z0-9]+", "-", game.lower()).strip("-")
     now = time.strftime("%Y-%m-%d-%H%M%S")
     log = logs / f"{now}-{slug}.jsonl"
-    # Start fresh: move any earlier attempt out of the way.
-    for old in [ROOT / "work" / slug, *(ROOT / "work").glob(f"{slug}-disc-*")]:
-        if old.is_dir():
-            (ROOT / "work" / "old").mkdir(exist_ok=True)
-            old.rename(ROOT / "work" / "old" / f"{old.name}-{now}")
-    before, began, result = outputs(), time.time(), None
+    reset_work(slug, now)
+
+    before, began = outputs(), time.time()
     print(f"\n=== {game} ({model}, {effort} effort) ===")
     cmd = ["claude", "-p", f"Make the disc art for this game: {game}", "--agent", "disc-artist",
            "--model", model, "--effort", effort, "--permission-mode", "dontAsk", "--max-turns", "150",
@@ -77,29 +109,9 @@ def run(game, model, effort):
                              stderr=subprocess.STDOUT, text=True)
     except FileNotFoundError:
         sys.exit("Claude Code isn't installed, or isn't on your PATH.")
+
     try:
-        with log.open("w") as f:
-            for line in p.stdout:
-                f.write(line)
-                try:
-                    msg = json.loads(line)
-                except ValueError:
-                    print(line.rstrip())
-                    continue
-                if msg.get("subtype") == "thinking_tokens":
-                    status(f"  Thinking... {msg.get('estimated_tokens', 0):,} tokens")
-                    continue
-                if msg.get("type") == "assistant":
-                    status()
-                    for part in msg["message"]["content"]:
-                        if part["type"] == "text" and part["text"].strip():
-                            print(part["text"].strip(), flush=True)
-                        elif part["type"] == "tool_use":
-                            print(describe(part["name"], part["input"]), flush=True)
-                            status("  Working...")
-                elif msg.get("type") == "result":
-                    status()
-                    result = msg
+        result = stream(p, log)
         p.wait()
     except KeyboardInterrupt:
         p.terminate()
@@ -109,10 +121,10 @@ def run(game, model, effort):
         if p.poll() is None:
             p.terminate()     # never leave the agent running by itself
 
-    made = [f for f, t in outputs().items() if before.get(f) != t]
+    made = sorted(f for f, t in outputs().items() if before.get(f) != t)
     ok = bool(result) and not result.get("is_error") and bool(made)
     print(f"\n--- {game}: {'done' if ok else 'NOT finished'} after {(time.time() - began) / 60:.0f} min ---")
-    for f in sorted(made):
+    for f in made:
         print(f"  {f.relative_to(ROOT)}")
     if not ok:
         why = (result or {}).get("subtype", "no result")
