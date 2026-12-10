@@ -286,8 +286,11 @@ class SheetTab(QWidget):
     def finish(self):
         """Finish a sheet that's being made, but skip the previews."""
         todo = []
-        while not self.jobs.empty():
-            todo.append(self.jobs.get())
+        while True:
+            try:
+                todo.append(self.jobs.get_nowait())
+            except queue.Empty:
+                break
         for job in todo:
             if job[0] == "sheet":
                 self.jobs.put(job)
