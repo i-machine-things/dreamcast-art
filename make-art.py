@@ -14,9 +14,11 @@ each step as it happens. Press Ctrl+C to stop it. To print it, use make-sheet.py
 Its instructions are in .claude/agents/disc-artist.md. It runs without asking for approval,
 but it can only use the art tools, search the web, read this repo, and edit work/ and
 README.md. It can't commit or push. The full log of each run is saved in work/logs/.
-Each job starts with an empty work/: what an earlier job left there goes to the Trash.
+Each job starts with an empty work/: what an earlier job left there goes to the Trash. Only one
+make-art.py can run at a time.
 """
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -29,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WORK, OUTPUT = ROOT / "work", ROOT / "output"
-KEEP = {"logs", "previews", ".scans"}     # run logs, and the window's and find-scan.py's caches
+KEEP = {"logs", "previews", ".scans", ".lock"}     # run logs, caches of the window and find-scan.py, the lock
 TOOLS = "Bash,Read,Write,Edit,WebSearch,WebFetch"    # all the agent gets
 MODELS = {"Opus 5.5": "claude-opus-5-5", "Fable 5.2": "claude-fable-5-2", "Sonnet 5.5": "claude-sonnet-5-5",
           "Haiku 5.5": "claude-haiku-5-5"}
@@ -47,7 +49,25 @@ GUARD = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
 
 
 def outputs():
-    return {p: p.stat().st_mtime for p in OUTPUT.glob("*/*-dreamcast-disc.svg")}
+    return {p: p.stat().st_mtime_ns for p in OUTPUT.glob("*/*-dreamcast-disc.svg")}
+
+
+def made_by_this_job(before):
+    """SVGs saved for the games this job worked on. work/ starts empty, so its folders are this job's."""
+    games = [d.name for d in WORK.iterdir() if d.is_dir() and d.name not in KEEP]
+    found = [OUTPUT / g.split("-disc-")[0] / f"{g}-dreamcast-disc.svg" for g in games]
+    return sorted(f for f in found if f.exists() and before.get(f) != f.stat().st_mtime_ns)
+
+
+def lock():
+    """Only one make-art.py at a time: each job empties work/, which would wreck another run."""
+    WORK.mkdir(exist_ok=True)
+    held = open(WORK / ".lock", "w")
+    try:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("Another make-art.py is already running. Wait for it to finish, or stop it first.")
+    return held
 
 
 def describe(tool, args):
@@ -131,7 +151,7 @@ def run(game, model, effort):
         if p.poll() is None:
             p.terminate()     # never leave the agent running by itself
 
-    made = sorted(f for f, t in outputs().items() if before.get(f) != t)
+    made = made_by_this_job(before)
     ok = bool(result) and not result.get("is_error") and bool(made)
     print(f"\n--- {game}: {'done' if ok else 'NOT finished'} after {(time.time() - began) / 60:.0f} min ---")
     for f in made:
@@ -157,7 +177,8 @@ def main():
             sys.exit(f"Can't open the window ({e}). Install it with: sudo apt install python3-pyside6.qtwidgets")
         sys.exit(window.run(tab=1))
     signal.signal(signal.SIGTERM, signal.default_int_handler)     # stop the agent too, like Ctrl+C
-    done = [run(g, a.model, a.effort) for g in a.game]
+    with lock():
+        done = [run(g, a.model, a.effort) for g in a.game]
     sys.exit(0 if all(done) else 1)
 
 
