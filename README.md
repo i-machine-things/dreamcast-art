@@ -7,6 +7,7 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 | `output` | The disc art, one folder per game. Local only, not in git. |
 | `sheets` | Label sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
+| [docs](docs) | Screenshots for this README. |
 
 The disc art isn't in this repo. Make it with [`make-art.py`](#have-an-agent-make-the-art), or [add your own](#add-a-new-game-by-hand), before you print. These are the discs made so far, as examples:
 
@@ -54,6 +55,8 @@ Run `./make-sheet.py` to open the window:
 2. For a mixed sheet, click a second disc. It goes on the label with the ring around it. Click a label to move the ring, or drag a disc straight onto a label.
 3. Click **Make sheet**. The PDF opens when it's ready.
 
+![The Label sheet tab: the discs on the left, the sheet with Sonic CD and Skies of Arcadia Disc 1 on the right](docs/label-sheet.png)
+
 Or skip the window:
 
 ```
@@ -74,6 +77,8 @@ Needs Firefox, `python3-numpy` and `python3-pil`. The window also needs `python3
 ## Have an agent make the art
 
 Run `./make-art.py`, or open the **New art** tab in the window. Type the name of the game and click **Make art**. You see the art next to the scan while the agent works on it. The finished disc shows up in the **Label sheet** tab.
+
+![The New art tab near the end of a run: the scan next to the agent's art, with each step in the log below](docs/new-art.png)
 
 Or skip the window, with the name of the game in quotes:
 
