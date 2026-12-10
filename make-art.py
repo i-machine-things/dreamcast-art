@@ -42,9 +42,10 @@ ALLOWED = [
     f"Edit(/{ROOT}/work/**)", f"Edit(/{ROOT}/README.md)",
     "Bash(tools/find-scan.py *)", "Bash(tools/make-disc.py *)",
 ]
-# Claude Code lets some read-only Bash commands run without asking, so a hook blocks every Bash call
-# but the two art tools.
-GUARD = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+# Claude Code lets some read-only Bash commands run without asking, and the rules above don't limit
+# the files a command opens, so a hook checks every call too: only the two art tools in Bash, and
+# only files in this repo.
+GUARD = {"hooks": {"PreToolUse": [{"matcher": "Bash|Read|Write|Edit", "hooks": [
     {"type": "command", "command": f'"{sys.executable}" "{ROOT / "tools" / "agent-guard.py"}"'}]}]}}
 
 

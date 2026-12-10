@@ -89,7 +89,7 @@ It picks one of three ways to make the art:
 
 To use less of your plan, pick a smaller model and less effort in the window, or add `--model haiku --effort low`.
 
-It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. It can't commit or push, so check the result first.
+It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. A hook, `tools/agent-guard.py`, checks every command and file it touches, so it stays inside this repo. It can't commit or push, so check the result first.
 
 Its instructions are in [.claude/agents/disc-artist.md](.claude/agents/disc-artist.md). Its working files and logs are in `work/`, which git ignores. Each job starts with an empty `work/`: the files of the job before go to the Trash. The logs stay. Only one agent can run at a time.
 
