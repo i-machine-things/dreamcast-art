@@ -25,6 +25,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
+OUTPUT = ROOT / "output"                # the disc art, one folder per game
 SUFFIX = "-dreamcast-disc.svg"
 
 # Sheet layout, see template/avery-8960-template.pdf
@@ -38,7 +39,7 @@ HOLE_OVERSCAN = 5.0                     # radius in mm it is extended to inside 
 
 
 def discs():
-    return {p.name[: -len(SUFFIX)]: p for p in sorted(ROOT.glob("*/*" + SUFFIX))}
+    return {p.name[: -len(SUFFIX)]: p for p in sorted(OUTPUT.glob("*/*" + SUFFIX))}
 
 
 def parts(name):
@@ -184,6 +185,7 @@ def main():
     ap.add_argument("-o", "--output", type=Path, help="PDF to write")
     ap.add_argument("--list", action="store_true", help="list the discs")
     args = ap.parse_args()
+    OUTPUT.mkdir(exist_ok=True)
     if args.list:
         print("Discs:", *discs(), sep="\n  ")
         return

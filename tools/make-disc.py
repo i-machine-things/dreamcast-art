@@ -5,7 +5,7 @@
     tools/make-disc.py pick GAME X Y        show the colour of the scan at a spot
     tools/make-disc.py build GAME           build the art from the recipe and check it
     tools/make-disc.py zoom GAME X Y SIZE   close-up of a SIZE mm square, X Y is its top left corner
-    tools/make-disc.py finish GAME          build, then save the SVG in the game's folder.
+    tools/make-disc.py finish GAME          build, then save the SVG in output/GAME/.
                                             Refuses while there are CHECK lines.
 
 GAME is the folder name, like my-game. For one disc of a set use my-game-disc-1.
@@ -1162,14 +1162,14 @@ def zoom(game, x, y, size):
 
 
 def finish(game):
-    work, folder = ROOT / "work" / game, ROOT / game.split("-disc-")[0]
+    work, folder = ROOT / "work" / game, ROOT / "output" / game.split("-disc-")[0]
     svg = folder / f"{game}-dreamcast-disc.svg"
     old = svg.read_text()[:3000] if svg.exists() else MARK
     if MARK not in old[:300] or "inkscape:version" in old:
         sys.exit(f"{svg.relative_to(ROOT)} was made or edited by hand, so it won't be overwritten. Use another name.")
     if build(game):
         sys.exit("Not saved. Fix the CHECK lines first.")
-    folder.mkdir(exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     svg.write_text((work / "disc.svg").read_text())
     print(f"Saved {svg.relative_to(ROOT)}")
 

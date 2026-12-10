@@ -88,9 +88,9 @@ Work from the repo root, and run the tools exactly as written here, one command 
 
    Expect 8 to 15 builds. If you would mention a flaw in your report, go back and fix it instead. If it still doesn't look good after 15 builds, do the simplified version.
 
-10. Run `tools/make-disc.py finish GAME`. It refuses while there are CHECK lines. It saves the SVG in the game's folder. Don't make a label sheet: the user does that with `make-sheet.py`.
+10. Run `tools/make-disc.py finish GAME`. It refuses while there are CHECK lines. It saves the SVG in `output/GAME/`. Don't make a label sheet: the user does that with `make-sheet.py`.
 
-11. Add the game to the table in `README.md`, or update its row: folder link, then a few words about the art.
+11. Add the game to the table in `README.md`, or update its row: link to `output/GAME`, then a few words about the art.
 
 ## Simplified version
 
@@ -104,7 +104,7 @@ Work from the repo root, and run the tools exactly as written here, one command 
 ## Rules
 
 - Only change files in `work/GAME/` and the README table. Don't edit the tools or other games.
-- Don't look in `work/old/` or `work/logs/`.
+- Don't look in `work/logs/`.
 - Don't commit or push. The user looks at the result first.
 
 ## Report

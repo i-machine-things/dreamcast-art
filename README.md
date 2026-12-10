@@ -4,15 +4,16 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 
 | Folder | Notes |
 |---|---|
-| [sonic-cd](sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
-| [jet-grind-radio](jet-grind-radio) | Original black, plus a `purple` low-black version. |
-| [skies-of-arcadia](skies-of-arcadia) | Two-disc set. No black areas. |
-| [mortal-kombat-gold](mortal-kombat-gold) | `dragon` version: the red dragon on solid gold. Also Kung Lao, Kitana and Baraka in gold tones. No black in either. |
-| [cool-boarders-burrrn](cool-boarders-burrrn) | Japanese disc: snow-capped title and the rider, redrawn in blues on near-white. No black. |
+| [sonic-cd](output/sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
+| [jet-grind-radio](output/jet-grind-radio) | Original black, plus a `purple` low-black version. |
+| [skies-of-arcadia](output/skies-of-arcadia) | Two-disc set. No black areas. |
+| [mortal-kombat-gold](output/mortal-kombat-gold) | `dragon` version: the red dragon on solid gold. No black. |
+| [cool-boarders-burrrn](output/cool-boarders-burrrn) | Japanese disc: snow-capped title, redrawn in blues on near-white. No black. |
+| `output` | The disc art, one folder per game. Local only, not in git. |
 | `sheets` | Label sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
 
-Each game folder has the art as `*-dreamcast-disc.svg`. To print, always [make the sheet yourself](#make-a-label-sheet) with `make-sheet.py`. Don't print the PDFs in the older game folders: they are not updated any more.
+Each game's art is in `output/GAME/GAME-dreamcast-disc.svg`. The scripts make `output/` if it isn't there. To print, always [make the sheet yourself](#make-a-label-sheet) with `make-sheet.py`.
 
 ## Print and apply a label
 
@@ -76,7 +77,7 @@ Or skip the window, with the name of the game in quotes:
 ./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
 ```
 
-An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the disc SVG in the game's folder. You see each step as it happens. Click **Stop** or press Ctrl+C to stop it.
+An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the disc SVG in `output/GAME/`. You see each step as it happens. Click **Stop** or press Ctrl+C to stop it.
 
 It doesn't make label sheets. When you're happy with the art, [make the sheet](#make-a-label-sheet) with `make-sheet.py`.
 
@@ -90,7 +91,7 @@ To use less of your plan, pick a smaller model and less effort in the window, or
 
 It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. It can't commit or push, so check the result first.
 
-Its instructions are in [.claude/agents/disc-artist.md](.claude/agents/disc-artist.md). Its working files and logs are in `work/`, which git ignores.
+Its instructions are in [.claude/agents/disc-artist.md](.claude/agents/disc-artist.md). Its working files and logs are in `work/`, which git ignores. Each job starts with an empty `work/`: the files of the job before go to the Trash. The logs stay.
 
 It checks whether the game had an official Dreamcast release, and the note at the bottom of the disc follows from that:
 
@@ -101,19 +102,19 @@ The agent uses two tools that also work by hand: `tools/find-scan.py` and `tools
 
 ## Add a new game by hand
 
-1. Make a folder named after the game, such as `crazy-taxi/`.
-2. Draw the art as a 120 mm square SVG. Sizes are in `template/avery-8960-template.pdf`.
+1. Make a folder named after the game in `output/`, such as `output/crazy-taxi/`.
+2. Draw the art as a 120 mm square SVG. Sizes are in `template/avery-8960-template.svg`.
    - Run the background to the full 120 mm and in to the 15 mm hole. The script adds the overscan.
    - Keep text, logos and outline rings inside 112 mm.
    - Use black sparingly. Large black areas haven't held well on the labels.
-3. Save it as `crazy-taxi/crazy-taxi-dreamcast-disc.svg`. For a set, use `crazy-taxi-disc-1-dreamcast-disc.svg` and so on.
+3. Save it as `output/crazy-taxi/crazy-taxi-dreamcast-disc.svg`. For a set, use `crazy-taxi-disc-1-dreamcast-disc.svg` and so on.
 4. Make its sheet:
 
    ```
    ./make-sheet.py crazy-taxi
    ```
 
-5. Add the game to the table at the top, then commit.
+5. Add the game to the table at the top.
 
 If a ring has to sit closer to the edge than 112 mm, add `data-label-scale="0.965"` to the opening `<svg>` tag. The script then shrinks the art slightly so the ring isn't cut off.
 

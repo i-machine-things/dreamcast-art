@@ -8,17 +8,19 @@
 
 It uses Opus 5.5 on high effort unless you say otherwise.
 
-The agent finds a scan, cleans it up and makes the disc SVG in the game's folder. You see
+The agent finds a scan, cleans it up and makes the disc SVG in output/GAME/. You see
 each step as it happens. Press Ctrl+C to stop it. To print it, use make-sheet.py.
 
 Its instructions are in .claude/agents/disc-artist.md. It runs without asking for approval,
 but it can only use the art tools, search the web, read this repo, and edit work/ and
 README.md. It can't commit or push. The full log of each run is saved in work/logs/.
+Each job starts with an empty work/: what an earlier job left there goes to the Trash.
 """
 import argparse
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -26,6 +28,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+WORK, OUTPUT = ROOT / "work", ROOT / "output"
+KEEP = {"logs", "previews", ".scans"}     # run logs, and the window's and find-scan.py's caches
 MODELS = {"Opus 5.5": "claude-opus-5-5", "Fable 5.2": "claude-fable-5-2", "Sonnet 5.5": "claude-sonnet-5-5",
           "Haiku 5.5": "claude-haiku-5-5"}
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
@@ -38,7 +42,7 @@ ALLOWED = [
 
 
 def outputs():
-    return {p: p.stat().st_mtime for p in ROOT.glob("*/*-dreamcast-disc.svg")}
+    return {p: p.stat().st_mtime for p in OUTPUT.glob("*/*-dreamcast-disc.svg")}
 
 
 def describe(tool, args):
@@ -54,12 +58,13 @@ def status(text=""):
         print(f"\r\033[K{text}", end="", flush=True)
 
 
-def reset_work(slug, now):
-    """Start fresh: move any earlier attempt for this game out of the way."""
-    for old in [ROOT / "work" / slug, *(ROOT / "work").glob(f"{slug}-disc-*")]:
-        if old.is_dir():
-            (ROOT / "work" / "old").mkdir(exist_ok=True)
-            old.rename(ROOT / "work" / "old" / f"{old.name}-{now}")
+def clear_work():
+    """Start each job with an empty work/, so the agent can't pick up an earlier job's files.
+    They go to the Trash, so you can still get them back."""
+    WORK.mkdir(exist_ok=True)
+    for old in sorted(p for p in WORK.iterdir() if p.name not in KEEP):
+        if subprocess.run(["gio", "trash", str(old)], capture_output=True).returncode != 0:
+            shutil.rmtree(old) if old.is_dir() and not old.is_symlink() else old.unlink()
 
 
 def stream(p, log):
@@ -91,12 +96,12 @@ def stream(p, log):
 
 def run(game, model, effort):
     """Returns True if the agent finished and made new files."""
-    logs = ROOT / "work" / "logs"
-    logs.mkdir(parents=True, exist_ok=True)
+    clear_work()
+    logs = WORK / "logs"
+    logs.mkdir(exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", game.lower()).strip("-")
     now = time.strftime("%Y-%m-%d-%H%M%S")
     log = logs / f"{now}-{slug}.jsonl"
-    reset_work(slug, now)
 
     before, began = outputs(), time.time()
     print(f"\n=== {game} ({model}, {effort} effort) ===")
@@ -138,6 +143,7 @@ def main():
     ap.add_argument("--model", default=MODEL, help=", ".join(MODELS.values()))
     ap.add_argument("--effort", default=EFFORT, choices=EFFORTS)
     a = ap.parse_args()
+    OUTPUT.mkdir(exist_ok=True)
     if not a.game:
         sys.path.insert(0, str(ROOT / "tools"))
         try:

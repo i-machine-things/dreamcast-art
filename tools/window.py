@@ -224,7 +224,7 @@ class SheetTab(QWidget):
         self.sheet_changed()
 
     def open_other(self):
-        svg, _ = QFileDialog.getOpenFileName(self, "Open a 120 mm disc SVG", str(ROOT), "SVG (*.svg)")
+        svg, _ = QFileDialog.getOpenFileName(self, "Open a 120 mm disc SVG", str(ROOT / "output"), "SVG (*.svg)")
         if svg:
             self.put(svg)
 
@@ -448,6 +448,7 @@ class Window(QTabWidget):
 
 
 def run(tab=0):
+    (ROOT / "output").mkdir(exist_ok=True)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Dreamcast art")
     app.setWindowIcon(QIcon(str(ROOT / "tools" / "logos" / "dreamcast-swirl.svg")))
