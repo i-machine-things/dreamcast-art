@@ -18,6 +18,7 @@ import argparse
 import html
 import io
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -106,10 +107,13 @@ def save(data, game, name="scan"):
         size = f"{im.width} x {im.height} pixels"
     folder = WORK / game
     folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob(f"{name}.*"):
-        old.unlink()
     out = folder / f"{name}{ext}"
-    out.write_bytes(data)
+    temp = folder / f".{name}{ext}.new"
+    temp.write_bytes(data)
+    os.replace(temp, out)     # the old one stays until the new one is safely written
+    for old in folder.glob(f"{name}.*"):
+        if old != out:
+            old.unlink()
     print(f"Saved {out.relative_to(WORK.parent)}, {size}")
 
 
