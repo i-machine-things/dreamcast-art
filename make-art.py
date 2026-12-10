@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 WORK, OUTPUT = ROOT / "work", ROOT / "output"
 KEEP = {"logs", "previews", ".scans"}     # run logs, and the window's and find-scan.py's caches
+TOOLS = "Bash,Read,Write,Edit,WebSearch,WebFetch"    # all the agent gets
 MODELS = {"Opus 5.5": "claude-opus-5-5", "Fable 5.2": "claude-fable-5-2", "Sonnet 5.5": "claude-sonnet-5-5",
           "Haiku 5.5": "claude-haiku-5-5"}
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
@@ -39,6 +40,10 @@ ALLOWED = [
     f"Edit(/{ROOT}/work/**)", f"Edit(/{ROOT}/README.md)",
     "Bash(tools/find-scan.py *)", "Bash(tools/make-disc.py *)",
 ]
+# Claude Code lets some read-only Bash commands run without asking, so a hook blocks every Bash call
+# but the two art tools.
+GUARD = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+    {"type": "command", "command": f'"{sys.executable}" "{ROOT / "tools" / "agent-guard.py"}"'}]}]}}
 
 
 def outputs():
@@ -108,7 +113,7 @@ def run(game, model, effort):
     cmd = ["claude", "-p", f"Make the disc art for this game: {game}", "--agent", "disc-artist",
            "--model", model, "--effort", effort, "--permission-mode", "dontAsk", "--max-turns", "150",
            "--strict-mcp-config", "--setting-sources", "project", "--output-format", "stream-json", "--verbose",
-           "--allowedTools", *ALLOWED]
+           "--tools", TOOLS, "--settings", json.dumps(GUARD), "--allowedTools", *ALLOWED]
     try:
         p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True)
