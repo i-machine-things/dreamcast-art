@@ -1164,13 +1164,22 @@ def zoom(game, x, y, size):
 def finish(game):
     work, folder = ROOT / "work" / game, ROOT / "output" / game.split("-disc-")[0]
     svg = folder / f"{game}-dreamcast-disc.svg"
-    old = svg.read_text()[:3000] if svg.exists() else MARK
-    if MARK not in old[:300] or "inkscape:version" in old:
+    def state():
+        return svg.read_bytes() if svg.exists() else None
+    old = state()
+    head = old.decode(errors="replace")[:3000] if old is not None else MARK
+    if MARK not in head[:300] or "inkscape:version" in head:
         sys.exit(f"{svg.relative_to(ROOT)} was made or edited by hand, so it won't be overwritten. Use another name.")
     if build(game):
         sys.exit("Not saved. Fix the CHECK lines first.")
     folder.mkdir(parents=True, exist_ok=True)
-    svg.write_text((work / "disc.svg").read_text())
+    temp = svg.with_name(svg.name + ".new")
+    temp.write_bytes((work / "disc.svg").read_bytes())
+    if state() != old:     # someone saved over it during the build
+        temp.unlink()
+        sys.exit(f"{svg.relative_to(ROOT)} changed while the disc was being built, so it wasn't overwritten. "
+                 "Run finish again if that's fine.")
+    temp.replace(svg)
     print(f"Saved {svg.relative_to(ROOT)}")
 
 
