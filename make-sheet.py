@@ -63,8 +63,9 @@ def find(name):
     sys.exit(f"Unknown disc: {name}\nAvailable: {', '.join(known)}")
 
 
-def render(svg):
-    """Render a disc SVG with Firefox. Returns the pixels and the art scale."""
+def render(svg, blank_ok=False):
+    """Render a disc SVG with Firefox. Returns the pixels and the art scale.
+    blank_ok allows an all-white result, for art that is still being built."""
     try:
         ET.parse(svg)
     except ET.ParseError as e:
@@ -100,7 +101,7 @@ def render(svg):
         art = np.array(Image.open(shot).convert("RGB"))
     if art.shape[:2] != (ART, ART):
         sys.exit(f"Unexpected render size {art.shape[1]}x{art.shape[0]} for {svg}")
-    if (art == 255).all():
+    if (art == 255).all() and not blank_ok:
         sys.exit(f"{svg} rendered blank")
     return art, scale
 

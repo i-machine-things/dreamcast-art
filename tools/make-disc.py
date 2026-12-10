@@ -1002,7 +1002,7 @@ def build(game):
 
     # Look at the art without the logos, to see what they would sit on.
     write_svg(work / "disc.svg", o)
-    under, _ = sheet.render(work / "disc.svg")
+    under, _ = sheet.render(work / "disc.svg", blank_ok=True)     # the footer isn't on it yet
 
     def place(name, box, colour, plate):
         x0, y0, x1, y1 = box
