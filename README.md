@@ -91,7 +91,7 @@ To use less of your plan, pick a smaller model and less effort in the window, or
 
 It runs without asking for approval, but it can only use the art tools, search the web, read this repo, and edit `work/` and this README. A hook, `tools/agent-guard.py`, checks every command and file it touches, so it stays inside this repo. It can't commit or push, so check the result first.
 
-Its instructions are in [.claude/agents/disc-artist.md](.claude/agents/disc-artist.md). Its working files and logs are in `work/`, which git ignores. Each job starts with an empty `work/`: the files of the job before go to the Trash. The logs stay. Only one agent can run at a time.
+Its instructions are in [.claude/agents/disc-artist.md](.claude/agents/disc-artist.md). Its working files and logs are in `work/`, which git ignores. Each job starts with an empty `work/`: the files of the job before go to the Trash. The logs stay. If they can't go to the Trash, the job doesn't start, and nothing is deleted. Only one agent can run at a time.
 
 It checks whether the game had an official Dreamcast release, and the note at the bottom of the disc follows from that:
 

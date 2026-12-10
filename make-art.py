@@ -22,7 +22,6 @@ import fcntl
 import json
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -86,11 +85,18 @@ def status(text=""):
 
 def clear_work():
     """Start each job with an empty work/, so the agent can't pick up an earlier job's files.
-    They go to the Trash, so you can still get them back."""
+    They go to the Trash, so you can still get them back. If the Trash won't take them, the job
+    doesn't start: nothing is ever deleted."""
     WORK.mkdir(exist_ok=True)
     for old in sorted(p for p in WORK.iterdir() if p.name not in KEEP):
-        if subprocess.run(["gio", "trash", str(old)], capture_output=True).returncode != 0:
-            shutil.rmtree(old) if old.is_dir() and not old.is_symlink() else old.unlink()
+        try:
+            done = subprocess.run(["gio", "trash", str(old)], capture_output=True, text=True)
+        except FileNotFoundError:
+            sys.exit("Can't empty work/: the gio command isn't installed. Install it (it comes with GLib, "
+                     f"package libglib2.0-bin on Debian), or move {old.relative_to(ROOT)} out of work/ yourself.")
+        if done.returncode != 0:
+            sys.exit(f"Can't move {old.relative_to(ROOT)} to the Trash: {done.stderr.strip() or 'gio trash failed'}\n"
+                     "Move it out of work/ yourself, then start again.")
 
 
 def stream(p, log):
