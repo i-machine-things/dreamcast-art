@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -108,9 +109,16 @@ def save(data, game, name="scan"):
     folder = WORK / game
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / f"{name}{ext}"
-    temp = folder / f".{name}{ext}.new"
-    temp.write_bytes(data)
-    os.replace(temp, out)     # the old one stays until the new one is safely written
+    # A temp file of its own, so two downloads at once can't trip over each other. The old scan
+    # stays until the new one is safely written.
+    with tempfile.NamedTemporaryFile(dir=folder, prefix=f".{name}-", suffix=f"{ext}.new", delete=False) as f:
+        temp = Path(f.name)
+    try:
+        temp.write_bytes(data)
+        temp.chmod(0o644)     # NamedTemporaryFile makes it private
+        os.replace(temp, out)
+    finally:
+        temp.unlink(missing_ok=True)
     for old in folder.glob(f"{name}.*"):
         if old != out:
             old.unlink()
