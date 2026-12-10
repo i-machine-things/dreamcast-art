@@ -4,14 +4,19 @@ Disc art for Dreamcast games and ports, printed on Avery 8960 full-face CD label
 
 | Folder | Notes |
 |---|---|
-| [sonic-cd](output/sonic-cd) | Art starts at 40 mm, so the hub area stays white. |
-| [jet-grind-radio](output/jet-grind-radio) | Original black, plus a `purple` low-black version. |
-| [skies-of-arcadia](output/skies-of-arcadia) | Two-disc set. No black areas. |
-| [mortal-kombat-gold](output/mortal-kombat-gold) | `dragon` version: the red dragon on solid gold. No black. |
-| [cool-boarders-burrrn](output/cool-boarders-burrrn) | Japanese disc: snow-capped title, redrawn in blues on near-white. No black. |
 | `output` | The disc art, one folder per game. Local only, not in git. |
 | `sheets` | Label sheets made with `make-sheet.py`. Local only, not in git. |
 | [template](template) | Label sheet layout with dimensions. |
+
+The disc art isn't in this repo. Make it with [`make-art.py`](#have-an-agent-make-the-art), or [add your own](#add-a-new-game-by-hand), before you print. These are the discs made so far, as examples:
+
+| Game | Notes |
+|---|---|
+| sonic-cd | Art starts at 40 mm, so the hub area stays white. |
+| jet-grind-radio | Original black, plus a `purple` low-black version. |
+| skies-of-arcadia | Two-disc set. No black areas. |
+| mortal-kombat-gold | `dragon` version: the red dragon on solid gold. No black. |
+| cool-boarders-burrrn | Japanese disc: snow-capped title, redrawn in blues on near-white. No black. |
 
 Each game's art is in `output/GAME/GAME-dreamcast-disc.svg`. The scripts make `output/` if it isn't there. To print, always [make the sheet yourself](#make-a-label-sheet) with `make-sheet.py`.
 
