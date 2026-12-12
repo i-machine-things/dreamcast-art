@@ -15,6 +15,7 @@ For pictures elsewhere on the web:
 Only images are listed or downloaded, never games.
 """
 import argparse
+import fcntl
 import html
 import io
 import json
@@ -109,19 +110,21 @@ def save(data, game, name="scan"):
     folder = WORK / game
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / f"{name}{ext}"
-    # A temp file of its own, so two downloads at once can't trip over each other. The old scan
-    # stays until the new one is safely written.
-    with tempfile.NamedTemporaryFile(dir=folder, prefix=f".{name}-", suffix=f"{ext}.new", delete=False) as f:
-        temp = Path(f.name)
-    try:
-        temp.write_bytes(data)
-        temp.chmod(0o644)     # NamedTemporaryFile makes it private
-        os.replace(temp, out)
-    finally:
-        temp.unlink(missing_ok=True)
-    for old in folder.glob(f"{name}.*"):
-        if old != out:
-            old.unlink()
+    # Two saves of the same name, say a JPEG and a PNG, take turns, or each could delete the other's
+    # file. The old scan stays until the new one is safely written.
+    with open(folder / f".{name}.lock", "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        with tempfile.NamedTemporaryFile(dir=folder, prefix=f".{name}-", suffix=f"{ext}.new", delete=False) as f:
+            temp = Path(f.name)
+        try:
+            temp.write_bytes(data)
+            temp.chmod(0o644)     # NamedTemporaryFile makes it private
+            os.replace(temp, out)
+        finally:
+            temp.unlink(missing_ok=True)
+        for old in folder.glob(f"{name}.*"):
+            if old != out:
+                old.unlink(missing_ok=True)
     print(f"Saved {out.relative_to(WORK.parent)}, {size}")
 
 
