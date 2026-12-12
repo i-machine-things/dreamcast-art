@@ -1,0 +1,8 @@
+/sheets/
+/work/
+/output/
+/scratch/
+__pycache__/
+/build/
+/dist/
+*.spec
