@@ -85,6 +85,7 @@ import importlib.util
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -1180,6 +1181,11 @@ def finish(game):
         sys.exit(f"{svg.relative_to(ROOT)} changed while the disc was being built, so it wasn't overwritten. "
                  "Run finish again if that's fine.")
     temp.replace(svg)
+    mark, job = work / ".job", os.environ.get("MAKE_ART_JOB")
+    if job:     # make-art.py counts only the SVGs its own agent saved
+        mark.write_text(f"{job} {svg.stat().st_mtime_ns}")
+    else:
+        mark.unlink(missing_ok=True)
     print(f"Saved {svg.relative_to(ROOT)}")
 
 

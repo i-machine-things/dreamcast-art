@@ -76,11 +76,18 @@ def outputs():
     return {p: p.stat().st_mtime_ns for p in OUTPUT.glob("*/*-dreamcast-disc.svg")}
 
 
-def made_by_this_job(before):
-    """SVGs saved for the games this job worked on. work/ starts empty, so its folders are this job's."""
-    games = [d.name for d in WORK.iterdir() if d.is_dir() and d.name not in KEEP]
-    found = [OUTPUT / g.split("-disc-")[0] / f"{g}-dreamcast-disc.svg" for g in games]
-    return sorted(f for f in found if f.exists() and before.get(f) != f.stat().st_mtime_ns)
+def made_by_this_job(before, job):
+    """SVGs this job's agent saved. make-disc.py finish leaves the job's id and the SVG's time in work/GAME/.job;
+    a finish run by hand leaves none, and saving over the SVG again changes its time."""
+    found = []
+    for d in WORK.iterdir():
+        mark = d / ".job"
+        if d.name in KEEP or not mark.is_file():
+            continue
+        svg = OUTPUT / d.name.split("-disc-")[0] / f"{d.name}-dreamcast-disc.svg"
+        if svg.exists() and mark.read_text() == f"{job} {svg.stat().st_mtime_ns}" and before.get(svg) != svg.stat().st_mtime_ns:
+            found.append(svg)
+    return sorted(found)
 
 
 def lock():
@@ -162,6 +169,7 @@ def run(game, model, effort, scan=None):
     log = logs / f"{now}-{slug}.jsonl"
 
     before, began = outputs(), time.time()
+    job = f"{os.getpid()}-{time.time_ns()}"     # make-disc.py finish marks what it saves with this
     print(f"\n=== {game} ({model}, {effort} effort) ===")
     if scan:
         print(f"  Scan: {scan if data is None else Path(scan).name}")
@@ -174,7 +182,7 @@ def run(game, model, effort, scan=None):
            "--tools", TOOLS, "--settings", json.dumps(GUARD), "--allowedTools", *ALLOWED]
     try:
         p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, text=True)
+                             stderr=subprocess.STDOUT, text=True, env={**os.environ, "MAKE_ART_JOB": job})
     except FileNotFoundError:
         sys.exit("Claude Code isn't installed, or isn't on your PATH.")
 
@@ -189,7 +197,7 @@ def run(game, model, effort, scan=None):
         if p.poll() is None:
             p.terminate()     # never leave the agent running by itself
 
-    made = made_by_this_job(before)
+    made = made_by_this_job(before, job)
     ok = bool(result) and not result.get("is_error") and bool(made)
     print(f"\n--- {game}: {'done' if ok else 'NOT finished'} after {(time.time() - began) / 60:.0f} min ---")
     for f in made:
