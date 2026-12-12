@@ -80,6 +80,7 @@ Shapes: "box": [x0, y0, x1, y1]   "circle": [x, y, r]   "poly": [[x, y], ...] st
 """
 import argparse
 import base64
+import fcntl
 import hashlib
 import importlib.util
 import io
@@ -1174,18 +1175,21 @@ def finish(game):
     if build(game):
         sys.exit("Not saved. Fix the CHECK lines first.")
     folder.mkdir(parents=True, exist_ok=True)
-    temp = svg.with_name(svg.name + ".new")
-    temp.write_bytes((work / "disc.svg").read_bytes())
-    if state() != old:     # someone saved over it during the build
-        temp.unlink()
-        sys.exit(f"{svg.relative_to(ROOT)} changed while the disc was being built, so it wasn't overwritten. "
-                 "Run finish again if that's fine.")
-    temp.replace(svg)
-    mark, job = work / ".job", os.environ.get("MAKE_ART_JOB")
-    if job:     # make-art.py counts only the SVGs its own agent saved
-        mark.write_text(f"{job} {svg.stat().st_mtime_ns}")
-    else:
-        mark.unlink(missing_ok=True)
+    # Two finishes of the same disc, say one by hand during an agent run, take turns from saving
+    # the SVG to marking who saved it.
+    with open(work / ".finish.lock", "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        if state() != old:     # someone saved over it during the build
+            sys.exit(f"{svg.relative_to(ROOT)} changed while the disc was being built, so it wasn't overwritten. "
+                     "Run finish again if that's fine.")
+        temp = svg.with_name(svg.name + ".new")
+        temp.write_bytes((work / "disc.svg").read_bytes())
+        temp.replace(svg)
+        mark, job = work / ".job", os.environ.get("MAKE_ART_JOB")
+        if job:     # make-art.py counts only the SVGs its own agent saved
+            mark.write_text(f"{job} {svg.stat().st_mtime_ns}")
+        else:
+            mark.unlink(missing_ok=True)
     print(f"Saved {svg.relative_to(ROOT)}")
 
 
