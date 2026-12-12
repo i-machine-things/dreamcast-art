@@ -78,7 +78,7 @@ Needs Firefox, `python3-numpy` and `python3-pil`. The window also needs `python3
 
 Run `./make-art.py`, or open the **New art** tab in the window. Type the name of the game and click **Make art**. You see the art next to the scan while the agent works on it. The finished disc shows up in the **Label sheet** tab.
 
-![The New art tab near the end of a run: the scan next to the agent's art, with each step in the log below](docs/new-art.png)
+![The New art tab near the end of a Jet Grind Radio run: the scan next to the agent's art, with each step in the log below](docs/new-art.png)
 
 Or skip the window, with the name of the game in quotes:
 
