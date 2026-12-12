@@ -421,7 +421,7 @@ class ArtTab(QWidget):
         self.output, self.line, self.began, self.shown = b"", "", time.time(), None
         self.picture.pixmap = None
         self.picture.update()
-        scan = self.scan.text().strip()
+        scan = self.scan_given()
         self.process.start(sys.executable, [str(ROOT / "make-art.py"), "--model", self.model.currentData(),
                                             "--effort", self.effort.currentText(),
                                             *(["--scan", scan] if scan else []), "--", game])
@@ -450,6 +450,14 @@ class ArtTab(QWidget):
             if not pixmap.isNull():
                 self.shown, self.picture.pixmap = newest, pixmap
                 self.picture.update()
+
+    def scan_given(self):
+        """A link as it is, or the file's full path: make-art.py runs in the repo folder, and must get
+        the same file the preview shows."""
+        text = self.scan.text().strip()
+        if not text or text.startswith(("http://", "https://")):
+            return text
+        return str(Path(text).expanduser().resolve())
 
     def show_scan(self, text):
         """Show a scan file before the run starts. During a run the art takes its place."""
