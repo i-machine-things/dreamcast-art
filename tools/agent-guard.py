@@ -41,7 +41,8 @@ def allowed(command):
     if not words or words[0] not in TOOLS or any(set(w) <= set("();<>|&") for w in words):
         return False
     # Anything that looks like a file, such as a scan for make-disc.py start, has to be in the repo.
-    args = [w.split("=", 1)[-1] for w in words[1:]]
+    # Only an option like --as=x is split at =. A link stays whole: its query may hold = and /.
+    args = [w.split("=", 1)[1] if w.startswith("-") and "=" in w else w for w in words[1:]]
     return all(inside(a, ROOT) for a in args
                if not a.startswith(("http://", "https://")) and ("/" in a or a.startswith((".", "~"))))
 
