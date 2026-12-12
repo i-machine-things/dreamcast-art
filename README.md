@@ -85,17 +85,16 @@ Or skip the window, with the name of the game in quotes:
 ```
 ./make-art.py "Crazy Taxi"
 ./make-art.py "Crazy Taxi" "Crazy Taxi 2"     # one after the other
+./make-art.py "Crazy Taxi" --scan ~/Pictures/crazy-taxi.jpg    # use this scan, a file or a link
 ```
 
 An AI agent (Opus 5.5 on high effort) finds a scan, remakes the art and makes the disc SVG in `output/GAME/`. You see each step as it happens. Click **Stop** or press Ctrl+C to stop it.
 
 It doesn't make label sheets. When you're happy with the art, [make the sheet](#make-a-label-sheet) with `make-sheet.py`.
 
-It picks one of three ways to make the art:
+If it can't find a usable scan, it stops and asks you to find one. To give it a scan, drop the picture on the **New art** tab, or type its path or a link in the **Scan** field. Without the window, add `--scan`.
 
-- **Solid colours:** logos, lettering and cartoon art are redrawn as clean shapes.
-- **Photo:** painted pictures, 3D characters and faces are kept from the scan and cleaned up, like the Sonic CD panels. Everything around them is redrawn.
-- **Simplified:** if the art can't be recreated well, it makes a simpler disc in the same spirit, like the Mortal Kombat Gold dragon.
+It redraws the art in solid colours. Clear, detailed pictures, like painted art or 3D characters, can be kept as photos, like the Sonic CD panels.
 
 To use less of your plan, pick a smaller model and less effort in the window, or add `--model haiku --effort low`.
 

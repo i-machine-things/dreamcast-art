@@ -314,6 +314,36 @@ class Picture(QWidget):
                                 size.width(), size.height()), self.pixmap, QRectF(self.pixmap.rect()))
 
 
+class ScanField(QLineEdit):
+    """The scan to give the agent: a picture dropped here or anywhere on the tab, or a typed path or link."""
+
+    def __init__(self, pictures):
+        super().__init__(placeholderText="Drop a picture of the disc here, or leave it empty and the agent finds one")
+        self.pictures = pictures
+        self.setClearButtonEnabled(True)
+
+    def found(self, mime):
+        """A picture file or a web link in what's being dragged, or None."""
+        for url in mime.urls():
+            if url.isLocalFile() and Path(url.toLocalFile()).suffix.lower() in self.pictures:
+                return url.toLocalFile()
+            if url.scheme() in ("http", "https"):
+                return url.toString()
+        return None
+
+    def dragEnterEvent(self, e):
+        if self.isEnabled() and self.found(e.mimeData()):
+            e.acceptProposedAction()
+
+    def dragMoveEvent(self, e):
+        self.dragEnterEvent(e)
+
+    def dropEvent(self, e):
+        if self.isEnabled() and (found := self.found(e.mimeData())):
+            self.setText(found)
+            e.acceptProposedAction()
+
+
 class ArtTab(QWidget):
     """Runs make-art.py and shows the art while the agent works on it."""
     done = Signal()
@@ -336,8 +366,12 @@ class ArtTab(QWidget):
         self.go.clicked.connect(self.start)
         self.stop = QPushButton(QIcon.fromTheme("media-playback-stop"), "Stop")
         self.stop.clicked.connect(self.ask_stop)
+        self.scan = ScanField(self.maker.PICTURES)
+        self.scan.textChanged.connect(self.show_scan)
+        self.scan.returnPressed.connect(self.start)
         self.picture, self.status = Picture(), QLabel(textFormat=Qt.TextFormat.PlainText)
         self.log = QPlainTextEdit(readOnly=True)
+        self.setAcceptDrops(True)     # a picture dropped anywhere on the tab goes in the scan field
 
         row, col = QHBoxLayout(), QVBoxLayout(self)
         row.addWidget(self.game, 1)
@@ -347,6 +381,10 @@ class ArtTab(QWidget):
         row.addWidget(self.go)
         row.addWidget(self.stop)
         col.addLayout(row)
+        scan_row = QHBoxLayout()
+        scan_row.addWidget(QLabel("Scan:"))
+        scan_row.addWidget(self.scan, 1)
+        col.addLayout(scan_row)
         col.addWidget(self.picture, 3)
         col.addWidget(self.log, 2)
         col.addWidget(self.status)
@@ -372,7 +410,7 @@ class ArtTab(QWidget):
         busy = self.running()
         self.go.setEnabled(not busy and bool(self.game.text().strip()))
         self.stop.setEnabled(busy)
-        for box in (self.game, self.model, self.effort):
+        for box in (self.game, self.model, self.effort, self.scan):
             box.setEnabled(not busy)
 
     def start(self):
@@ -383,8 +421,10 @@ class ArtTab(QWidget):
         self.output, self.line, self.began, self.shown = b"", "", time.time(), None
         self.picture.pixmap = None
         self.picture.update()
+        scan = self.scan.text().strip()
         self.process.start(sys.executable, [str(ROOT / "make-art.py"), "--model", self.model.currentData(),
-                                            "--effort", self.effort.currentText(), "--", game])
+                                            "--effort", self.effort.currentText(),
+                                            *(["--scan", scan] if scan else []), "--", game])
         self.timer.start()
         self.update_buttons()
         self.tick()
@@ -410,6 +450,24 @@ class ArtTab(QWidget):
             if not pixmap.isNull():
                 self.shown, self.picture.pixmap = newest, pixmap
                 self.picture.update()
+
+    def show_scan(self, text):
+        """Show a scan file before the run starts. During a run the art takes its place."""
+        if self.running():
+            return
+        path = Path(text.strip()).expanduser()
+        pixmap = QPixmap(str(path)) if text.strip() and path.is_file() else None
+        self.picture.pixmap = pixmap if pixmap and not pixmap.isNull() else None
+        self.picture.update()
+
+    def dragEnterEvent(self, e):
+        self.scan.dragEnterEvent(e)
+
+    def dragMoveEvent(self, e):
+        self.scan.dragMoveEvent(e)
+
+    def dropEvent(self, e):
+        self.scan.dropEvent(e)
 
     def ask_stop(self):
         """Returns True if the agent is stopped."""
