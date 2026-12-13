@@ -80,6 +80,7 @@ Shapes: "box": [x0, y0, x1, y1]   "circle": [x, y, r]   "poly": [[x, y], ...] st
 """
 import argparse
 import base64
+import contextlib
 import fcntl
 import hashlib
 import importlib.util
@@ -1175,22 +1176,34 @@ def finish(game):
     if build(game):
         sys.exit("Not saved. Fix the CHECK lines first.")
     folder.mkdir(parents=True, exist_ok=True)
-    # Two finishes of the same disc, say one by hand during an agent run, take turns from saving
-    # the SVG to marking who saved it.
-    with open(work / ".finish.lock", "w") as held:
-        fcntl.flock(held, fcntl.LOCK_EX)
-        if state() != old:     # someone saved over it during the build
-            sys.exit(f"{svg.relative_to(ROOT)} changed while the disc was being built, so it wasn't overwritten. "
-                     "Run finish again if that's fine.")
-        temp = svg.with_name(svg.name + ".new")
-        temp.write_bytes((work / "disc.svg").read_bytes())
-        temp.replace(svg)
-        mark, job = work / ".job", os.environ.get("MAKE_ART_JOB")
-        if job:     # make-art.py counts only the SVGs its own agent saved
-            mark.write_text(f"{job} {svg.stat().st_mtime_ns}")
-        else:
-            mark.unlink(missing_ok=True)
+    if state() != old:     # someone saved over it during the build
+        sys.exit(f"{svg.relative_to(ROOT)} changed while the disc was being built, so it wasn't overwritten. "
+                 "Run finish again if that's fine.")
+    temp = svg.with_name(svg.name + ".new")
+    temp.write_bytes((work / "disc.svg").read_bytes())
+    temp.replace(svg)
+    mark, job = work / ".job", os.environ.get("MAKE_ART_JOB")
+    if job:     # make-art.py counts only the SVGs its own agent saved
+        mark.write_text(f"{job} {svg.stat().st_mtime_ns}")
+    else:
+        mark.unlink(missing_ok=True)
     print(f"Saved {svg.relative_to(ROOT)}")
+
+
+@contextlib.contextmanager
+def disc_lock(work):
+    """One make-disc.py at a time for each disc. They share the files in work/GAME, and finish has to
+    save the disc its own build checked. make-art.py reads work/GAME/.job under this lock too."""
+    if not work.is_dir():     # nothing to share yet; the command says what's missing
+        yield
+        return
+    with open(work / ".lock", "a") as held:
+        try:
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"Waiting for another make-disc.py on {work.name} to finish...", flush=True)
+            fcntl.flock(held, fcntl.LOCK_EX)
+        yield
 
 
 def main():
@@ -1206,16 +1219,20 @@ def main():
     a = ap.parse_args()
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.game):
         sys.exit("GAME should look like my-game: lower case letters, numbers and dashes.")
+    work = ROOT / "work" / a.game
     if a.cmd == "start":
-        start(a.game, a.scan)
-    elif a.cmd == "pick":
-        pick(a.game, a.x, a.y)
-    elif a.cmd == "build":
-        build(a.game)
-    elif a.cmd == "zoom":
-        zoom(a.game, a.x, a.y, a.size)
-    else:
-        finish(a.game)
+        work.mkdir(parents=True, exist_ok=True)
+    with disc_lock(work):
+        if a.cmd == "start":
+            start(a.game, a.scan)
+        elif a.cmd == "pick":
+            pick(a.game, a.x, a.y)
+        elif a.cmd == "build":
+            build(a.game)
+        elif a.cmd == "zoom":
+            zoom(a.game, a.x, a.y, a.size)
+        else:
+            finish(a.game)
 
 
 if __name__ == "__main__":
