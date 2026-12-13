@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="215.9mm" height="279.4mm" viewBox="0 0 215.9 279.4"><rect width="215.9" height="279.4" fill="#ffffff"/>
+<circle cx="107.95" cy="76.2" r="62.0" fill="#fde8ef"/>
+<circle cx="107.95" cy="76.2" r="58.7375" fill="#ffffff"/>
+<circle cx="107.95" cy="76.2" r="7.5" fill="#fde8ef"/>
+<circle cx="107.95" cy="76.2" r="5.0" fill="#ffffff"/>
+<circle cx="107.95" cy="76.2" r="62.0" fill="none" stroke="#d6336c" stroke-width="0.22"/>
+<circle cx="107.95" cy="76.2" r="60.0" fill="none" stroke="#e8590c" stroke-width="0.22" stroke-dasharray="4 1 .8 1"/>
+<circle cx="107.95" cy="76.2" r="58.7375" fill="none" stroke="#24408e" stroke-width="0.35"/>
+<circle cx="107.95" cy="76.2" r="56.0" fill="none" stroke="#2b8a3e" stroke-width="0.22" stroke-dasharray="1.6 1"/>
+<circle cx="107.95" cy="76.2" r="11.0" fill="none" stroke="#2b8a3e" stroke-width="0.22" stroke-dasharray="1.6 1"/>
+<circle cx="107.95" cy="76.2" r="7.5" fill="none" stroke="#24408e" stroke-width="0.35"/>
+<circle cx="107.95" cy="76.2" r="5.0" fill="none" stroke="#d6336c" stroke-width="0.22"/>
+<line x1="103.95" y1="76.2" x2="111.95" y2="76.2" stroke="#24408e" stroke-width="0.15"/>
+<line x1="107.95" y1="72.2" x2="107.95" y2="80.2" stroke="#24408e" stroke-width="0.15"/>
+<circle cx="107.95" cy="203.2" r="62.0" fill="#fde8ef"/>
+<circle cx="107.95" cy="203.2" r="58.7375" fill="#ffffff"/>
+<circle cx="107.95" cy="203.2" r="7.5" fill="#fde8ef"/>
+<circle cx="107.95" cy="203.2" r="5.0" fill="#ffffff"/>
+<circle cx="107.95" cy="203.2" r="62.0" fill="none" stroke="#d6336c" stroke-width="0.22"/>
+<circle cx="107.95" cy="203.2" r="60.0" fill="none" stroke="#e8590c" stroke-width="0.22" stroke-dasharray="4 1 .8 1"/>
+<circle cx="107.95" cy="203.2" r="58.7375" fill="none" stroke="#24408e" stroke-width="0.35"/>
+<circle cx="107.95" cy="203.2" r="56.0" fill="none" stroke="#2b8a3e" stroke-width="0.22" stroke-dasharray="1.6 1"/>
+<circle cx="107.95" cy="203.2" r="11.0" fill="none" stroke="#2b8a3e" stroke-width="0.22" stroke-dasharray="1.6 1"/>
+<circle cx="107.95" cy="203.2" r="7.5" fill="none" stroke="#24408e" stroke-width="0.35"/>
+<circle cx="107.95" cy="203.2" r="5.0" fill="none" stroke="#d6336c" stroke-width="0.22"/>
+<line x1="103.95" y1="203.2" x2="111.95" y2="203.2" stroke="#24408e" stroke-width="0.15"/>
+<line x1="107.95" y1="199.2" x2="107.95" y2="207.2" stroke="#24408e" stroke-width="0.15"/>
+<line x1="152.54906762099637" y1="33.13118103154217" x2="173" y2="23.0" stroke="#d6336c" stroke-width="0.18"/>
+<circle cx="152.55" cy="33.13" r=".5" fill="#d6336c"/>
+<text x="174" y="24.0" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#d6336c" font-weight="bold">Ø 124 mm</text>
+<text x="174" y="27.7" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#d6336c" font-weight="normal">4.882 in</text>
+<text x="174" y="31.0" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#d6336c" font-weight="normal">overscan edge</text>
+<line x1="158.27023407672544" y1="43.52165789909838" x2="173" y2="36.2" stroke="#e8590c" stroke-width="0.18"/>
+<circle cx="158.27" cy="43.52" r=".5" fill="#e8590c"/>
+<text x="174" y="37.2" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#e8590c" font-weight="bold">Ø 120 mm</text>
+<text x="174" y="40.900000000000006" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#e8590c" font-weight="normal">4.724 in</text>
+<text x="174" y="44.2" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#e8590c" font-weight="normal">disc art / CD edge</text>
+<line x1="162.78618030137937" y1="55.15036256358293" x2="173" y2="49.4" stroke="#24408e" stroke-width="0.18"/>
+<circle cx="162.79" cy="55.15" r=".5" fill="#24408e"/>
+<text x="174" y="50.4" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#24408e" font-weight="bold">Ø 117.475 mm</text>
+<text x="174" y="54.1" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#24408e" font-weight="normal">4-5/8 in</text>
+<text x="174" y="57.4" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#24408e" font-weight="normal">label cut</text>
+<line x1="163.40501184952794" y1="68.40630634623633" x2="173" y2="62.599999999999994" stroke="#2b8a3e" stroke-width="0.18"/>
+<circle cx="163.41" cy="68.41" r=".5" fill="#2b8a3e"/>
+<text x="174" y="63.599999999999994" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#2b8a3e" font-weight="bold">Ø 112 mm</text>
+<text x="174" y="67.3" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#2b8a3e" font-weight="normal">4.409 in</text>
+<text x="174" y="70.6" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#2b8a3e" font-weight="normal">safe zone</text>
+<line x1="118.62325298903596" y1="73.53885914840366" x2="173" y2="75.8" stroke="#2b8a3e" stroke-width="0.18"/>
+<circle cx="118.62" cy="73.54" r=".5" fill="#2b8a3e"/>
+<text x="174" y="76.8" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#2b8a3e" font-weight="bold">Ø 22 mm</text>
+<text x="174" y="80.5" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#2b8a3e" font-weight="normal">0.866 in</text>
+<text x="174" y="83.8" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#2b8a3e" font-weight="normal">hub safe zone</text>
+<line x1="115.22721794706997" y1="78.01441421699751" x2="173" y2="89.0" stroke="#24408e" stroke-width="0.18"/>
+<circle cx="115.23" cy="78.01" r=".5" fill="#24408e"/>
+<text x="174" y="90.0" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#24408e" font-weight="bold">Ø 15 mm</text>
+<text x="174" y="93.7" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#24408e" font-weight="normal">0.591 in</text>
+<text x="174" y="97.0" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#24408e" font-weight="normal">centre hole *</text>
+<line x1="110.81788218175524" y1="80.29576022144497" x2="173" y2="102.19999999999999" stroke="#d6336c" stroke-width="0.18"/>
+<circle cx="110.82" cy="80.30" r=".5" fill="#d6336c"/>
+<text x="174" y="103.19999999999999" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#d6336c" font-weight="bold">Ø 10 mm</text>
+<text x="174" y="106.89999999999999" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#d6336c" font-weight="normal">0.394 in</text>
+<text x="174" y="110.19999999999999" font-family="Liberation Sans" font-size="2.6" text-anchor="start" fill="#d6336c" font-weight="normal">hole overscan</text>
+<line x1="20" y1="0" x2="20" y2="76.2" stroke="#24408e" stroke-width="0.2"/>
+<path fill="#24408e" d="M20,0L20.55,1.8L19.45,1.8Z"/>
+<path fill="#24408e" d="M20,76.2L19.45,74.4L20.55,74.4Z"/>
+<text x="22" y="38.1" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#24408e" font-weight="bold">3.000 in</text>
+<text x="22" y="42.1" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#24408e" font-weight="normal">76.2 mm</text>
+<line x1="20" y1="76.2" x2="20" y2="203.2" stroke="#24408e" stroke-width="0.2"/>
+<path fill="#24408e" d="M20,76.2L20.55,78.0L19.45,78.0Z"/>
+<path fill="#24408e" d="M20,203.2L19.45,201.39999999999998L20.55,201.39999999999998Z"/>
+<text x="22" y="121.69999999999999" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#24408e" font-weight="bold">5.000 in</text>
+<text x="22" y="125.69999999999999" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#24408e" font-weight="normal">127.0 mm</text>
+<line x1="20" y1="203.2" x2="20" y2="279.4" stroke="#24408e" stroke-width="0.2"/>
+<path fill="#24408e" d="M20,203.2L20.55,205.0L19.45,205.0Z"/>
+<path fill="#24408e" d="M20,279.4L19.45,277.59999999999997L20.55,277.59999999999997Z"/>
+<text x="22" y="241.29999999999998" font-family="Liberation Sans" font-size="3.3" text-anchor="start" fill="#24408e" font-weight="bold">3.000 in</text>
+<text x="22" y="245.29999999999998" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#24408e" font-weight="normal">76.2 mm</text>
+<line x1="17" y1="76.2" x2="103.95" y2="76.2" stroke="#24408e" stroke-width="0.15" stroke-dasharray="3 1 .6 1"/>
+<line x1="17" y1="203.2" x2="103.95" y2="203.2" stroke="#24408e" stroke-width="0.15" stroke-dasharray="3 1 .6 1"/>
+<line x1="0" y1="139.7" x2="107.95" y2="139.7" stroke="#24408e" stroke-width="0.2"/>
+<path fill="#24408e" d="M0,139.7L1.8,139.14999999999998L1.8,140.25Z"/>
+<path fill="#24408e" d="M107.95,139.7L106.15,140.25L106.15,139.14999999999998Z"/>
+<line x1="107.95" y1="80.2" x2="107.95" y2="151" stroke="#24408e" stroke-width="0.15" stroke-dasharray="3 1 .6 1"/>
+<rect x="48" y="136.6" width="37" height="6.2" fill="#ffffff"/>
+<text x="66.5" y="140.9" font-family="Liberation Sans" font-size="3.3" text-anchor="middle" fill="#24408e" font-weight="bold">4.250 in / 107.95 mm</text>
+<text x="107.95" y="158" font-family="Liberation Sans" font-size="4.2" text-anchor="middle" fill="#24408e" font-weight="bold">Avery 8960 full-face CD label</text>
+<text x="107.95" y="163.2" font-family="Liberation Sans" font-size="3" text-anchor="middle" fill="#24408e" font-weight="normal">US Letter, 8.5 x 11 in, 2 labels per sheet</text>
+<text x="67.95" y="171.5" font-family="Liberation Sans" font-size="3" text-anchor="start" fill="#24408e" font-weight="bold">Pixels at 600 dpi</text>
+<text x="67.95" y="176.0" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#d6336c" font-weight="normal">overscan edge</text>
+<text x="113.95" y="176.0" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#d6336c" font-weight="normal">2929 px</text>
+<text x="67.95" y="180.3" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#e8590c" font-weight="normal">disc art / CD edge</text>
+<text x="113.95" y="180.3" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#e8590c" font-weight="normal">2835 px</text>
+<text x="67.95" y="184.6" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#24408e" font-weight="normal">label cut</text>
+<text x="113.95" y="184.6" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#24408e" font-weight="normal">2775 px</text>
+<text x="67.95" y="188.9" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#2b8a3e" font-weight="normal">safe zone</text>
+<text x="113.95" y="188.9" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#2b8a3e" font-weight="normal">2646 px</text>
+<text x="119.95" y="176.0" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#2b8a3e" font-weight="normal">hub safe zone</text>
+<text x="152.95" y="176.0" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#2b8a3e" font-weight="normal">520 px</text>
+<text x="119.95" y="180.3" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#24408e" font-weight="normal">centre hole *</text>
+<text x="152.95" y="180.3" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#24408e" font-weight="normal">354 px</text>
+<text x="119.95" y="184.6" font-family="Liberation Sans" font-size="2.8" text-anchor="start" fill="#d6336c" font-weight="normal">hole overscan</text>
+<text x="152.95" y="184.6" font-family="Liberation Sans" font-size="2.8" text-anchor="end" fill="#d6336c" font-weight="normal">236 px</text>
+<text x="107.95" y="219.0" font-family="Liberation Sans" font-size="2.8" text-anchor="middle" fill="#24408e" font-weight="normal">Build the art at 120 mm (2835 px), then extend the background to 124 mm.</text>
+<text x="107.95" y="223.6" font-family="Liberation Sans" font-size="2.8" text-anchor="middle" fill="#24408e" font-weight="normal">Keep text, logos and outline rings inside the safe zone.</text>
+<text x="107.95" y="228.2" font-family="Liberation Sans" font-size="2.8" text-anchor="middle" fill="#24408e" font-weight="normal">Use black sparingly: it does not hold well on the glossy labels.</text>
+<text x="107.95" y="232.8" font-family="Liberation Sans" font-size="2.8" text-anchor="middle" fill="#24408e" font-weight="normal">Print at 100% / actual size, plain-paper test first.</text>
+<text x="107.95" y="237.4" font-family="Liberation Sans" font-size="2.8" text-anchor="middle" fill="#24408e" font-weight="normal">* 15 mm is the usual full-face hole size, not measured on this label.</text>
+<line x1="82.95" y1="247" x2="132.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<line x1="82.95" y1="245" x2="82.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<line x1="92.95" y1="245.8" x2="92.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<line x1="102.95" y1="245.8" x2="102.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<line x1="112.95" y1="245.8" x2="112.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<line x1="122.95" y1="245.8" x2="122.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<line x1="132.95" y1="245" x2="132.95" y2="247" stroke="#24408e" stroke-width="0.3"/>
+<text x="107.95" y="251" font-family="Liberation Sans" font-size="2.6" text-anchor="middle" fill="#24408e" font-weight="normal">50 mm: measure this to check print scale</text></svg>
