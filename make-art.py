@@ -78,14 +78,21 @@ def outputs():
 
 def made_by_this_job(before, job):
     """SVGs this job's agent saved. make-disc.py finish leaves the job's id and the SVG's time in work/GAME/.job;
-    a finish run by hand leaves none, and saving over the SVG again changes its time."""
+    a finish run by hand removes it, and saving over the SVG again changes its time. Both are read under the
+    disc's lock, so a make-disc.py still running on that disc can't change them halfway."""
     found = []
     for d in WORK.iterdir():
-        mark = d / ".job"
-        if d.name in KEEP or not mark.is_file():
+        if d.name in KEEP or not d.is_dir():
             continue
         svg = OUTPUT / d.name.split("-disc-")[0] / f"{d.name}-dreamcast-disc.svg"
-        if svg.exists() and mark.read_text() == f"{job} {svg.stat().st_mtime_ns}" and before.get(svg) != svg.stat().st_mtime_ns:
+        with open(d / ".lock", "a") as held:
+            fcntl.flock(held, fcntl.LOCK_SH)
+            try:
+                mark = (d / ".job").read_text()
+                saved = svg.stat().st_mtime_ns
+            except FileNotFoundError:     # not saved by this job, or not at all
+                continue
+        if mark == f"{job} {saved}" and before.get(svg) != saved:
             found.append(svg)
     return sorted(found)
 
